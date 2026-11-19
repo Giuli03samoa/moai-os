@@ -5,9 +5,12 @@
 // the app's data store), opens external links in the default browser, saves downloads to
 // ~/Downloads, supports file uploads, alert/confirm dialogs and printing (tech pack → PDF).
 // If the local service is not answering it asks launchd to start it and waits.
+// Touch ID sign-in: see TouchIDBridge (Secure Enclave key, bridge `moaiAuth`).
 
 import Cocoa
 import WebKit
+import CryptoKit
+import LocalAuthentication
 
 let APP_URL = URL(string: "http://localhost:3000/")!
 let HEALTH_URL = URL(string: "http://localhost:3000/api/health")!
@@ -129,6 +132,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKNaviga
         let printShim = WKUserScript(source: "window.print = function(){ window.webkit.messageHandlers.moai.postMessage({type:'print'}); };", injectionTime: .atDocumentStart, forMainFrameOnly: true)
         config.userContentController.addUserScript(printShim)
         config.userContentController.add(self, name: "moai")
+        config.userContentController.addScriptMessageHandler(TouchIDBridge(), contentWorld: .page, name: "moaiAuth")
 
         webView = WKWebView(frame: content.bounds, configuration: config)
         webView.autoresizingMask = [.width, .height]
@@ -410,6 +414,129 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("Ridimensiona", #selector(NSWindow.performZoom(_:)), ""),
         ])
         NSApp.mainMenu = main
+    }
+}
+
+// MARK: Touch ID sign-in
+
+/// Bridge for `window.webkit.messageHandlers.moaiAuth.postMessage({op, ...})` (returns a Promise).
+/// The key is a P-256 key created inside the Secure Enclave: it cannot be exported and every
+/// signature needs Touch ID or the Mac password. Only its wrapped blob (usable on this Mac's chip
+/// alone) is stored on disk. The bridge signs only `moai-os:<purpose>:<challenge>`, built here,
+/// so a page cannot make it sign arbitrary data, and it answers only pages of the local app.
+final class TouchIDBridge: NSObject, WKScriptMessageHandlerWithReply {
+    struct Stored: Codable { let blob: String; let fingerprint: String }
+    private var pending: SecureEnclave.P256.Signing.PrivateKey?
+
+    private var fileURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("MOAI OS", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        return dir.appendingPathComponent("touchid-key.json")
+    }
+
+    private func load() -> Stored? {
+        guard let data = try? Data(contentsOf: fileURL) else { return nil }
+        return try? JSONDecoder().decode(Stored.self, from: data)
+    }
+
+    private func fingerprint(_ key: SecureEnclave.P256.Signing.PrivateKey) -> String {
+        SHA256.hash(data: key.publicKey.derRepresentation).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private func available() -> Bool {
+        SecureEnclave.isAvailable && LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)
+    }
+
+    private func payload(_ purpose: String, _ challenge: String) -> Data? {
+        guard challenge.range(of: "^[A-Za-z0-9_-]{20,100}$", options: .regularExpression) != nil else { return nil }
+        return "moai-os:\(purpose):\(challenge)".data(using: .utf8)
+    }
+
+    private func context(_ reason: String) -> LAContext {
+        let ctx = LAContext()
+        ctx.localizedReason = reason
+        return ctx
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
+        let origin = message.frameInfo.securityOrigin
+        guard message.frameInfo.isMainFrame, origin.host == "localhost" || origin.host == "127.0.0.1", origin.port == 3000,
+              let body = message.body as? [String: Any], let op = body["op"] as? String else {
+            replyHandler(nil, "not_allowed"); return
+        }
+        let challenge = body["challenge"] as? String ?? ""
+        let reply: (Any?, String?) -> Void = { value, error in DispatchQueue.main.async { replyHandler(value, error) } }
+
+        switch op {
+        case "status":
+            let stored = load()
+            reply(["available": available(), "hasKey": stored != nil, "fingerprint": stored?.fingerprint ?? "", "machine": Host.current().localizedName ?? "Mac"], nil)
+
+        case "sign":
+            guard let stored = load(), let blob = Data(base64Encoded: stored.blob) else { reply(nil, "no_key"); return }
+            guard let data = payload("login", challenge) else { reply(nil, "bad_challenge"); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    let key = try SecureEnclave.P256.Signing.PrivateKey(dataRepresentation: blob, authenticationContext: self.context("accedere a MOAI OS"))
+                    let sig = try key.signature(for: data)
+                    reply(["fingerprint": stored.fingerprint, "signature": sig.derRepresentation.base64EncodedString()], nil)
+                } catch {
+                    reply(nil, Self.describe(error))
+                }
+            }
+
+        case "create":
+            guard available() else { reply(nil, "unavailable"); return }
+            guard let data = payload("register", challenge) else { reply(nil, "bad_challenge"); return }
+            DispatchQueue.global(qos: .userInitiated).async {
+                do {
+                    guard let access = SecAccessControlCreateWithFlags(nil, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, [.privateKeyUsage, .userPresence], nil) else { reply(nil, "unavailable"); return }
+                    let key = try SecureEnclave.P256.Signing.PrivateKey(accessControl: access, authenticationContext: self.context("attivare l'accesso con Touch ID"))
+                    let sig = try key.signature(for: data)
+                    DispatchQueue.main.async { self.pending = key }
+                    reply(["publicKey": key.publicKey.derRepresentation.base64EncodedString(), "signature": sig.derRepresentation.base64EncodedString(), "fingerprint": self.fingerprint(key), "machine": Host.current().localizedName ?? "Mac"], nil)
+                } catch {
+                    reply(nil, Self.describe(error))
+                }
+            }
+
+        case "commit":
+            guard let key = pending else { reply(nil, "no_pending"); return }
+            let stored = Stored(blob: key.dataRepresentation.base64EncodedString(), fingerprint: fingerprint(key))
+            do {
+                try JSONEncoder().encode(stored).write(to: fileURL, options: [.atomic])
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
+                pending = nil
+                reply(["fingerprint": stored.fingerprint], nil)
+            } catch {
+                reply(nil, "save_failed")
+            }
+
+        case "discard":
+            pending = nil
+            reply(true, nil)
+
+        case "forget":
+            try? FileManager.default.removeItem(at: fileURL)
+            reply(true, nil)
+
+        default:
+            reply(nil, "unknown_op")
+        }
+    }
+
+    static func describe(_ error: Error) -> String {
+        let ns = error as NSError
+        if ns.domain == LAErrorDomain {
+            switch ns.code {
+            case LAError.userCancel.rawValue, LAError.appCancel.rawValue, LAError.systemCancel.rawValue: return "cancelled"
+            case LAError.userFallback.rawValue: return "fallback"
+            case LAError.biometryLockout.rawValue: return "lockout"
+            default: return "auth_failed"
+            }
+        }
+        if ns.code == Int(errSecUserCanceled) || ns.code == -128 { return "cancelled" }
+        return "auth_failed"
     }
 }
 

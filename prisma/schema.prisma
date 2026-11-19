@@ -284,6 +284,7 @@ model Organization {
 
   memberships         Membership[]
   sessions            Session[]
+  deviceKeys          DeviceKey[]
   connections         IntegrationConnection[]
   customers           Customer[]
   products            Product[]
@@ -343,7 +344,39 @@ model User {
 
   memberships Membership[]
   sessions    Session[]
+  deviceKeys  DeviceKey[]
   auditLogs   AuditLog[]
+}
+
+/// Touch ID sign-in from the desktop app: a P-256 key generated inside the Mac's Secure Enclave.
+/// The private key never leaves the chip and every use needs Touch ID (or the Mac password);
+/// the server keeps only the public key and checks a signature over a single-use challenge.
+model DeviceKey {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  name           String
+  fingerprint    String       @unique // sha256 hex of the SPKI public key
+  publicKey      String // SPKI DER, base64
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([userId])
+}
+
+model AuthChallenge {
+  id        String    @id @default(cuid())
+  challenge String    @unique
+  purpose   String // login | register
+  userId    String? // set for register
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([expiresAt])
 }
 
 model Membership {

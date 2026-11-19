@@ -53,7 +53,7 @@ export async function logoutAction() {
   const s = await readSession();
   await destroySession();
   if (s) await audit({ organizationId: s.organizationId, userId: s.userId, action: "auth.logout" });
-  redirect("/login");
+  redirect("/login?out=1"); // no automatic Touch ID prompt right after a deliberate logout
 }
 
 /** First run only: creates the organization and its OWNER. Disabled as soon as a user exists. */

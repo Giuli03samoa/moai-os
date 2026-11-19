@@ -7,6 +7,8 @@ import { toolCatalog } from "@/server/agent/tools/registry";
 import { fmtDate } from "@/lib/format";
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Field, Input, Notice, PageHeader, Select, TBody, TD, TH, THead, TR, Table } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
+import { TouchIdSetup } from "@/components/touch-id";
+import { revokeDeviceKeyAction } from "@/server/actions/device-keys";
 
 const ROLES = ["OWNER", "ADMIN", "ACCOUNTANT", "OPERATIONS", "VIEWER"] as const;
 const ROLE_HELP: Record<string, string> = { OWNER: "tutto, inclusi altri owner", ADMIN: "integrazioni, utenti, impostazioni", ACCOUNTANT: "riconciliazione, pagamenti fatture, import", OPERATIONS: "sync, upload XML, import CSV, spedizioni", VIEWER: "sola lettura ed export" };
@@ -22,6 +24,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     db.order.count({ where: { organizationId: auth.organizationId, isDemo: true } }),
     db.session.count({ where: { organizationId: auth.organizationId, revokedAt: null, expiresAt: { gt: new Date() } } }),
   ]);
+  const deviceKeys = await db.deviceKey.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId, revokedAt: null }, orderBy: { createdAt: "asc" } });
   const [spent, runs, tokens] = await Promise.all([
     monthSpendUsd(auth.organizationId),
     db.agentRun.groupBy({ by: ["kind"], where: { organizationId: auth.organizationId, startedAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } }, _count: { _all: true }, _sum: { costUsd: true, inputTokens: true, outputTokens: true } }),
@@ -56,6 +59,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Field label="Nuova password" help="≥ 12 caratteri, maiuscole, minuscole, numeri"><Input name="next" type="password" autoComplete="new-password" minLength={12} required /></Field>
               <div className="sm:col-span-2"><Button type="submit" variant="outline">Cambia password</Button></div>
             </form>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-2">
+          <CardHeader><CardTitle>Accesso con Touch ID</CardTitle><CardDescription>Nell&apos;app MOAI OS sul Mac entri con il dito, senza password né codice. La chiave resta nel chip di sicurezza del Mac e non si può copiare: se perdi il Mac, disattivalo da qui.</CardDescription></CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <TouchIdSetup activeFingerprints={deviceKeys.map((k) => k.fingerprint)} />
+            {deviceKeys.length ? (
+              <Table>
+                <THead><TR><TH>Mac</TH><TH>Attivato</TH><TH>Ultimo accesso</TH><TH></TH></TR></THead>
+                <TBody>
+                  {deviceKeys.map((k) => (
+                    <TR key={k.id}>
+                      <TD>{k.name}</TD>
+                      <TD>{fmtDate(k.createdAt, auth.timezone)}</TD>
+                      <TD>{k.lastUsedAt ? fmtDate(k.lastUsedAt, auth.timezone) : "—"}</TD>
+                      <TD><form action={revokeDeviceKeyAction}><input type="hidden" name="id" value={k.id} /><Button size="sm" variant="ghost" className="text-bad">Disattiva</Button></form></TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            ) : null}
           </CardContent>
         </Card>
 

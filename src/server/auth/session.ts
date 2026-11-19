@@ -14,7 +14,8 @@ export async function clientIp(): Promise<string | null> {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? h.get("x-real-ip") ?? null;
 }
 
-export async function createSession(userId: string, organizationId: string) {
+/** `mfaVerified` is true only for sign-ins that are already two-factor on their own (Touch ID device key). */
+export async function createSession(userId: string, organizationId: string, opts: { mfaVerified?: boolean } = {}) {
   const token = randomToken(32);
   const h = await headers();
   await db.session.create({
@@ -22,7 +23,7 @@ export async function createSession(userId: string, organizationId: string) {
       tokenHash: sha256Hex(token),
       userId,
       organizationId,
-      mfaVerified: false,
+      mfaVerified: opts.mfaVerified ?? false,
       expiresAt: new Date(Date.now() + SESSION_TTL_MS),
       ip: await clientIp(),
       userAgent: h.get("user-agent")?.slice(0, 300) ?? null,
