@@ -16,13 +16,15 @@ export async function enqueue(args: {
   triggeredBy: string;
   runAt?: Date;
   maxAttempts?: number;
+  /** Also skip when a job with the same key is waiting to retry (scheduled runs: it will run anyway). */
+  skipIfFailed?: boolean;
 }) {
   return db.$transaction(async (tx) => {
     if (args.dedupeKey) {
       // Serialize enqueues per key to make the dedupe check race-free.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${args.dedupeKey}))`;
       const existing = await tx.syncJob.findFirst({
-        where: { dedupeKey: args.dedupeKey, status: { in: ["QUEUED", "RUNNING"] } },
+        where: { dedupeKey: args.dedupeKey, status: { in: args.skipIfFailed ? ["QUEUED", "RUNNING", "FAILED"] : ["QUEUED", "RUNNING"] } },
       });
       if (existing) return { job: existing, deduplicated: true };
     }
@@ -72,6 +74,22 @@ export async function releaseStaleJobs() {
     where: { status: "RUNNING", lockedAt: { lt: new Date(Date.now() - 30 * 60 * 1000) } },
     data: { status: "FAILED", lastError: "Worker interrotto: job rilasciato per un nuovo tentativo", lockedAt: null, lockedBy: null },
   });
+}
+
+/**
+ * A failed sync is moot once a later job with the same key has succeeded: syncs are incremental,
+ * so the later run already fetched what the failed one missed. Dead jobs are closed; failed ones
+ * only when they are plain runs (an empty payload), never a page of an interrupted sync.
+ */
+export async function closeSupersededJobs(): Promise<number> {
+  return db.$executeRaw`
+    UPDATE "SyncJob" j SET status = 'CANCELLED',
+           "finishedAt" = COALESCE(j."finishedAt", (now() at time zone 'utc')), "lockedAt" = NULL, "lockedBy" = NULL,
+           "updatedAt" = (now() at time zone 'utc'),
+           log = array_append(j.log, to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') || ' Chiuso: una sincronizzazione successiva dello stesso tipo è riuscita')
+    WHERE j."dedupeKey" IS NOT NULL
+      AND (j.status = 'DEAD' OR (j.status = 'FAILED' AND j.payload = '{}'::jsonb))
+      AND EXISTS (SELECT 1 FROM "SyncJob" s WHERE s."dedupeKey" = j."dedupeKey" AND s.status = 'SUCCEEDED' AND s."createdAt" > j."createdAt")`;
 }
 
 /** Manual retry from the UI (also for DEAD jobs). */

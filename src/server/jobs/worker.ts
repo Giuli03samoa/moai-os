@@ -3,7 +3,8 @@ import { db } from "../db";
 import { redact } from "../crypto";
 import { ConnectorError } from "../connectors/types";
 import { handlers } from "./handlers";
-import { backoffMs, claimNext, enqueue, releaseStaleJobs } from "./queue";
+import { backoffMs, claimNext, closeSupersededJobs, enqueue, releaseStaleJobs } from "./queue";
+import { connectivity, looksLikeNetworkError, OFFLINE_ERROR, OFFLINE_RETRY_MS } from "./offline";
 import { scheduleDueJobs } from "./scheduler";
 import type { JobContext } from "./types";
 
@@ -38,6 +39,14 @@ export async function runJob(job: SyncJob): Promise<void> {
     }
   } catch (e) {
     const err = e as Error;
+    if (looksLikeNetworkError(err) && !(await connectivity.online())) {
+      ctx.log(`Errore di rete senza connessione (${err.message}): tentativo non conteggiato`);
+      await db.syncJob.update({
+        where: { id: job.id },
+        data: { status: "FAILED", attempts: Math.max(0, job.attempts - 1), lastError: OFFLINE_ERROR, finishedAt: null, runAt: new Date(Date.now() + OFFLINE_RETRY_MS), result: result as Prisma.InputJsonValue, log: lines, lockedAt: null, lockedBy: null },
+      });
+      return;
+    }
     const retryable = !(err instanceof ConnectorError) || err.retryable;
     const exhausted = job.attempts >= job.maxAttempts;
     const dead = exhausted || !retryable;
@@ -77,6 +86,8 @@ export async function startWorkerLoop(opts: { workerId: string; pollMs: number; 
       if (now - lastStaleCheck > 5 * 60_000) {
         const r = await releaseStaleJobs();
         if (r.count) log(`Rilasciati ${r.count} job bloccati`);
+        const closed = await closeSupersededJobs();
+        if (closed) log(`Chiusi ${closed} job falliti superati da una sincronizzazione riuscita`);
         lastStaleCheck = now;
       }
       if (now - lastSchedule > opts.scheduleMinutes * 60_000) {

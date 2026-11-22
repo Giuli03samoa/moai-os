@@ -19,14 +19,14 @@ export async function scheduleDueJobs(): Promise<number> {
       continue;
     }
     for (const job of def.jobs.filter((j) => j.scheduled)) {
-      const r = await enqueue({ organizationId: c.organizationId, connectionId: c.id, type: job.type, payload: {}, dedupeKey: `${job.type}:${c.id}`, triggeredBy: "schedule" });
+      const r = await enqueue({ organizationId: c.organizationId, connectionId: c.id, type: job.type, payload: {}, dedupeKey: `${job.type}:${c.id}`, triggeredBy: "schedule", skipIfFailed: true });
       if (!r.deduplicated) n++;
     }
   }
   const orgs = await db.organization.findMany({ where: { deletedAt: null }, select: { id: true, timezone: true } });
   for (const o of orgs) {
     for (const type of ["reconciliation.run", "shipments.detect_problems", "agent.monitor"]) {
-      const r = await enqueue({ organizationId: o.id, type, payload: {}, dedupeKey: `${type}:${o.id}`, triggeredBy: "schedule" });
+      const r = await enqueue({ organizationId: o.id, type, payload: {}, dedupeKey: `${type}:${o.id}`, triggeredBy: "schedule", skipIfFailed: true });
       if (!r.deduplicated) n++;
     }
     // Daily briefing: once per local day, from 07:00 in the organization timezone.
