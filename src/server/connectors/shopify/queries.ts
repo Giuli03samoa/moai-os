@@ -188,11 +188,11 @@ export const VARIANT_INVENTORY = /* GraphQL */ `
   query VariantInventory($id: ID!) {
     productVariant(id: $id) {
       id
-      inventoryItem { id tracked inventoryLevels(first: 10) { nodes { location { id name isActive } } } }
+      inventoryItem { id tracked inventoryLevels(first: 10) { nodes { location { id } } } }
     }
   }`;
 export type VariantInventoryResponse = {
-  productVariant: { id: string; inventoryItem: { id: string; tracked: boolean; inventoryLevels: { nodes: Array<{ location: { id: string; name: string; isActive: boolean } }> } } | null } | null;
+  productVariant: { id: string; inventoryItem: { id: string; tracked: boolean; inventoryLevels: { nodes: Array<{ location: { id: string } }> } } | null } | null;
 };
 
 /** Adds received pieces to "available". The idempotency key makes a retried call a no-op. */

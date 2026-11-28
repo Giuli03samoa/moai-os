@@ -56,7 +56,7 @@ export function shopifyAdjuster(client: ShopifyClient): StockAdjuster {
     const item = inv.productVariant?.inventoryItem;
     if (!item) throw new Error("Variante non trovata su Shopify");
     if (!item.tracked) throw new Error("Su Shopify questa variante non ha l'inventario tracciato");
-    const locations = item.inventoryLevels.nodes.map((n) => n.location).filter((l) => l.isActive);
+    const locations = item.inventoryLevels.nodes.map((n) => n.location);
     if (locations.length !== 1) throw new Error(locations.length ? `La variante è in ${locations.length} magazzini Shopify: scegli tu dove caricarla dall'admin` : "La variante non è assegnata a nessun magazzino Shopify");
     const res = await client.query<AdjustReceivedResponse>(ADJUST_RECEIVED, {
       key,
