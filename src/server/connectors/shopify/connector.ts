@@ -81,7 +81,9 @@ export const shopifyConnector: ConnectorDefinition = {
         (granted.includes("read_shopify_payments_accounts") || granted.includes("read_shopify_payments")) && (granted.includes("read_shopify_payments_payouts") || granted.includes("read_shopify_payments"))
           ? true
           : `mancano: ${["read_shopify_payments_accounts", "read_shopify_payments_payouts"].filter((s) => !granted.includes(s) && !granted.includes("read_shopify_payments")).join(", ")}`,
-      writes: "disabilitate per progetto",
+      // The only write MOAI OS may do: add received goods to stock, when a person presses the button.
+      inventoryWrite: granted.includes("write_inventory"),
+      writes: granted.includes("write_inventory") ? "solo carichi di magazzino, avviati da una persona" : "disabilitate per progetto",
     };
     ctx.log(`Negozio ${info.shop.myshopifyDomain}, scope: ${granted.join(" ")}`);
     if (missing.length) {

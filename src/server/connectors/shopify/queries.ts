@@ -182,3 +182,30 @@ export function legacyId(gid: string): string {
 export function gid(type: string, id: string | number) {
   return `gid://shopify/${type}/${id}`;
 }
+
+/** Inventory item and stocking locations of a variant (needs read_inventory, implied by write_inventory). */
+export const VARIANT_INVENTORY = /* GraphQL */ `
+  query VariantInventory($id: ID!) {
+    productVariant(id: $id) {
+      id
+      inventoryItem { id tracked inventoryLevels(first: 10) { nodes { location { id name isActive } } } }
+    }
+  }`;
+export type VariantInventoryResponse = {
+  productVariant: { id: string; inventoryItem: { id: string; tracked: boolean; inventoryLevels: { nodes: Array<{ location: { id: string; name: string; isActive: boolean } }> } } | null } | null;
+};
+
+/** Adds received pieces to "available". The idempotency key makes a retried call a no-op. */
+export const ADJUST_RECEIVED = /* GraphQL */ `
+  mutation AdjustReceived($input: InventoryAdjustQuantitiesInput!, $key: String!) {
+    inventoryAdjustQuantities(input: $input) @idempotent(key: $key) {
+      inventoryAdjustmentGroup { createdAt changes { name delta quantityAfterChange } }
+      userErrors { field message }
+    }
+  }`;
+export type AdjustReceivedResponse = {
+  inventoryAdjustQuantities: {
+    inventoryAdjustmentGroup: { createdAt: string; changes: Array<{ name: string; delta: number; quantityAfterChange: number | null }> } | null;
+    userErrors: Array<{ field: string[] | null; message: string }>;
+  };
+};
