@@ -7,7 +7,7 @@ export const sumupConnector: ConnectorDefinition = {
   key: "sumup",
   provider: "PAYMENT_GATEWAY",
   displayName: "SumUp",
-  description: "Vendite in presenza (eventi, pop-up), commissioni e accrediti letti dall'API SumUp. Sola lettura.",
+  description: "Vendite fuori dal sito (eventi, pop-up, link di pagamento), commissioni e accrediti letti dall'API SumUp. Sola lettura.",
   secretFields: [{ name: "apiKey", label: "Chiave API SumUp (sup_sk_…)", type: "password", required: true, help: "me.sumup.com → Impostazioni → Per sviluppatori → Chiavi API → Crea chiave" }],
   configFields: [
     { name: "merchantCode", label: "Codice esercente", type: "text", placeholder: "es. MH4H92C7", help: "Lo trovi nel profilo SumUp. Se lo lasci vuoto MOAI OS prova a leggerlo da solo." },
@@ -16,7 +16,7 @@ export const sumupConnector: ConnectorDefinition = {
   jobs: [{ type: "sumup.sync", label: "Sincronizza SumUp", description: "Legge vendite, rimborsi, commissioni e accrediti", scheduled: true, manualPayload: { full: true } }],
   notes: [
     "MOAI OS legge soltanto: non incassa, non rimborsa e non modifica nulla su SumUp.",
-    "Le vendite fatte di persona sono segnate come «in presenza»: non hanno un ordine Shopify e non vengono abbinate agli ordini online.",
+    "Il negozio Shopify non incassa con SumUp: ogni vendita SumUp (di persona o con un link di pagamento) è una vendita fuori dal sito, senza ordine Shopify, e non viene abbinata agli ordini online.",
     "SumUp non conosce i dati fiscali del cliente e non emette scontrini: il documento commerciale (o la fattura, entro 12 giorni) resta da emettere a parte.",
     "Accrediti verificati il 15/11/2026 su un bonifico reale (lordo, commissioni e netto coincidono con SumUp). Le trattenute per rimborsi o contestazioni non si sono ancora presentate: da ricontrollare al primo caso.",
     "Se incassi con «Importo personalizzato» MOAI OS non sa quale capo hai venduto: usa gli articoli del catalogo SumUp per avere anche il dettaglio dei prodotti.",

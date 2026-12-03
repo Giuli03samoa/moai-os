@@ -23,7 +23,7 @@ describe("in-person sales (SumUp)", () => {
     const metrics = await getDashboardMetrics(org.id, { from: new Date("2026-11-01T00:00:00Z"), to: new Date("2026-11-30T23:59:59Z") }, "EUR");
     const inPerson = metrics.find((m) => m.key === "inPerson")!;
     expect(inPerson.value).toBe("170.00"); // 70 + 130 − 30
-    expect(inPerson.definition).toContain("2 vendite di persona");
+    expect(inPerson.definition).toContain("2 vendite SumUp");
     expect(metrics.find((m) => m.key === "gross")!.value).toBe("70.00"); // online only
     expect(metrics.find((m) => m.key === "unreconciled")!.value).toBe("0");
   });

@@ -3,9 +3,13 @@ import type { SumUpHistoryItem, SumUpPayoutRecord, SumUpTransaction } from "./cl
 
 const D = (n: number | string | null | undefined) => new Prisma.Decimal(n ?? 0);
 
-/** Everything except e-commerce links is a face-to-face sale: there is no online order to match. */
-export function isInPerson(paymentType: string | undefined) {
-  return (paymentType ?? "").toUpperCase() !== "ECOM";
+/**
+ * The Shopify store never charges through SumUp, so every SumUp sale (card reader, cash, or a SumUp
+ * payment link, payment_type ECOM) is a sale outside the online store: there is no order to match.
+ * The `inPerson` column keeps its name; it means "SumUp sale without a Shopify order".
+ */
+export function isInPerson(_paymentType: string | undefined) {
+  return true;
 }
 
 export function mapKind(type: string | undefined): PaymentKind {

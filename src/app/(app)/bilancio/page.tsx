@@ -84,7 +84,7 @@ export default async function BilancioPage({ searchParams }: { searchParams: Pro
           <CardContent>
             <Rows rows={[
               ["Vendite online (Shopify)", money(r.revenue.online), r.revenue.onlineOrders === 1 ? "1 ordine" : `${r.revenue.onlineOrders} ordini`],
-              ["Vendite in presenza (SumUp)", money(r.revenue.inPerson), r.revenue.inPersonSales === 1 ? "1 incasso" : `${r.revenue.inPersonSales} incassi`],
+              ["Vendite SumUp (eventi e link)", money(r.revenue.inPerson), r.revenue.inPersonSales === 1 ? "1 incasso" : `${r.revenue.inPersonSales} incassi`],
               ["Fatture emesse ad aziende", money(r.revenue.invoiced), r.revenue.invoicedCount === 1 ? "1 fattura" : `${r.revenue.invoicedCount} fatture`],
             ]} total={["Totale ricavi", money(r.revenue.total)]} />
           </CardContent>

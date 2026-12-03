@@ -45,9 +45,9 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
   return (
     <div>
       <PageHeader
-        eyebrow="Vendite in presenza"
+        eyebrow="Vendite SumUp"
         title="Scontrini"
-        subtitle="Ogni incasso fatto di persona ha bisogno del suo scontrino. Lo emetti tu sul portale dell'Agenzia delle Entrate; qui spunti quelli fatti, così non ne resta indietro nessuno."
+        subtitle="Gli incassi SumUp (di persona o con un link di pagamento) non passano da Shopify e vanno certificati a parte. Lo emetti tu sul portale dell'Agenzia delle Entrate; qui spunti quelli fatti, così non ne resta indietro nessuno."
         actions={<Button asChild variant="outline" size="sm"><a href={ADE_PORTAL} target="_blank" rel="noreferrer">Apri il portale dell&apos;Agenzia <ExternalLink /></a></Button>}
       />
       {sp.notice ? <div className="mb-4"><Notice tone="ok">{sp.notice}</Notice></div> : null}
@@ -56,7 +56,7 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <Tile label="Da fare" value={todo._count._all} note={todo._count._all ? money(todo._sum.amount) : "tutto in ordine"} tone={todo._count._all ? "warn" : "ok"} />
         <Tile label="Già fatti" value={done._count._all} note={money(done._sum.amount)} tone="muted" />
-        <Tile label="Incassato di persona" value={todo._count._all + done._count._all} note={money(Number(todo._sum.amount ?? 0) + Number(done._sum.amount ?? 0))} tone="muted" />
+        <Tile label="Incassato con SumUp" value={todo._count._all + done._count._all} note={money(Number(todo._sum.amount ?? 0) + Number(done._sum.amount ?? 0))} tone="muted" />
       </div>
 
       {late ? (
@@ -76,8 +76,8 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       </div>
 
       {days.length === 0 ? (
-        <Empty icon={<ReceiptText className="h-5 w-5" strokeWidth={1.75} />} title={view === "todo" ? "Nessuno scontrino da fare" : view === "done" ? "Nessuno scontrino segnato" : "Nessuna vendita in presenza"}>
-          {view === "todo" ? "Quando incassi di persona con SumUp, l'incasso compare qui entro pochi minuti." : "Gli incassi fatti di persona arrivano da SumUp e compaiono qui da soli."}
+        <Empty icon={<ReceiptText className="h-5 w-5" strokeWidth={1.75} />} title={view === "todo" ? "Nessuno scontrino da fare" : view === "done" ? "Nessuno scontrino segnato" : "Nessuna vendita SumUp"}>
+          {view === "todo" ? "Quando incassi con SumUp, l'incasso compare qui entro pochi minuti." : "Gli incassi SumUp, di persona o con un link, arrivano e compaiono qui da soli."}
         </Empty>
       ) : (
         <div className="flex flex-col gap-6">

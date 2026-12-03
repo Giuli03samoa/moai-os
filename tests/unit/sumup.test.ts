@@ -29,10 +29,10 @@ describe("sumup mapping", () => {
     expect(refund.net).toBeNull();
   });
 
-  it("maps statuses and kinds, and treats only e-commerce as online", () => {
+  it("maps statuses and kinds, and treats every SumUp sale (payment links too) as outside Shopify", () => {
     expect([mapStatus("PENDING"), mapStatus("FAILED"), mapStatus("CANCELLED"), mapStatus("boh")]).toEqual(["PENDING", "FAILURE", "VOIDED", "ERROR"]);
     expect([mapKind("PAYMENT"), mapKind("CHARGE_BACK"), mapKind(undefined)]).toEqual(["SALE", "CHARGEBACK", "SALE"]);
-    expect([isInPerson("POS"), isInPerson("CASH"), isInPerson("ECOM"), isInPerson(undefined)]).toEqual([true, true, false, true]);
+    expect([isInPerson("POS"), isInPerson("CASH"), isInPerson("ECOM"), isInPerson(undefined)]).toEqual([true, true, true, true]);
   });
 
   it("skips items without id or timestamp", () => {

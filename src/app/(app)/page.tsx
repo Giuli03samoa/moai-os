@@ -93,7 +93,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-warn-bg text-warn"><ReceiptText className="h-4 w-4" strokeWidth={1.75} /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">{receipts._count._all === 1 ? "1 scontrino da fare" : `${receipts._count._all} scontrini da fare`}</span>
-            <span className="block truncate text-xs text-graphite">Incassi di persona per {fmtMoney(String(receipts._sum.amount ?? 0), auth.currency)} senza documento segnato</span>
+            <span className="block truncate text-xs text-graphite">Incassi SumUp per {fmtMoney(String(receipts._sum.amount ?? 0), auth.currency)} senza documento segnato</span>
           </span>
           <ArrowRight className="h-4 w-4 text-graphite transition-transform group-hover:translate-x-0.5" />
         </Link>

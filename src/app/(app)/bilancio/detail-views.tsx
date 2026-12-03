@@ -18,7 +18,7 @@ export function RevenueView({ d, tz, currency }: Common) {
         const net = rows.reduce((a, r) => a + Number(r.net), 0);
         const gross = rows.reduce((a, r) => a + Number(r.gross), 0);
         return (
-          <Section key={s} title={s === "INVOICE" ? "Fatture emesse ad aziende" : s === "IN_PERSON" ? "Vendite in presenza (SumUp)" : "Vendite online (Shopify)"} total={money(net, currency)} note={`${rows.length} ${rows.length === 1 ? "voce" : "voci"} · ${money(gross, currency)} IVA inclusa`} share={Number(d.totals.revenue) ? (net / Number(d.totals.revenue)) * 100 : 0}>
+          <Section key={s} title={s === "INVOICE" ? "Fatture emesse ad aziende" : s === "IN_PERSON" ? "Vendite SumUp (eventi e link)" : "Vendite online (Shopify)"} total={money(net, currency)} note={`${rows.length} ${rows.length === 1 ? "voce" : "voci"} · ${money(gross, currency)} IVA inclusa`} share={Number(d.totals.revenue) ? (net / Number(d.totals.revenue)) * 100 : 0}>
             <table className="w-full min-w-[720px] text-sm tabular">
               <thead><tr className="text-[11px] text-graphite"><Th>Data</Th><Th>Cliente</Th><Th>Cosa</Th><Th>Documento</Th><Th right>Imponibile</Th><Th right>IVA</Th><Th right>Totale</Th><Th>Incassato</Th></tr></thead>
               <tbody>

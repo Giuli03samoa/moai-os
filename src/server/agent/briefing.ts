@@ -54,7 +54,7 @@ export async function buildBriefingData(organizationId: string) {
     pendingApprovals: approvals,
     integrations: connections,
     deadJobs,
-    receiptsToIssue: { count: receipts._count._all, amount: (receipts._sum.amount ?? 0).toString(), note: "Incassi di persona senza scontrino o fattura segnati come fatti: li emette l'utente sul portale dell'Agenzia, pagina /receipts" },
+    receiptsToIssue: { count: receipts._count._all, amount: (receipts._sum.amount ?? 0).toString(), note: "Incassi SumUp senza scontrino o fattura segnati come fatti: li emette l'utente sul portale dell'Agenzia, pagina /receipts" },
     marketingLatest: latestByChannel,
     businessContext: memories,
   };
@@ -75,7 +75,7 @@ export function renderRuleBriefing(d: Awaited<ReturnType<typeof buildBriefingDat
     "|---|---|---|---|",
     `| Vendite nette | ${m(y, "net")} | ${m(mtd, "net")} | ${m(last, "net")} |`,
     `| Ordini | ${m(y, "orders")} | ${m(mtd, "orders")} | ${m(last, "orders")} |`,
-    ...(Number(mtd.inPerson?.value ?? 0) || Number(last.inPerson?.value ?? 0) || Number(y.inPerson?.value ?? 0) ? [`| Vendite in presenza | ${m(y, "inPerson")} | ${m(mtd, "inPerson")} | ${m(last, "inPerson")} |`] : []),
+    ...(Number(mtd.inPerson?.value ?? 0) || Number(last.inPerson?.value ?? 0) || Number(y.inPerson?.value ?? 0) ? [`| Vendite SumUp | ${m(y, "inPerson")} | ${m(mtd, "inPerson")} | ${m(last, "inPerson")} |`] : []),
     `| Da spedire | ${m(mtd, "toShip")} | | |`,
     ...(d.receiptsToIssue.count ? [`| Scontrini da fare | ${d.receiptsToIssue.count} | | |`] : []),
     `| Non riconciliate | ${m(mtd, "unreconciled")} | | |`,

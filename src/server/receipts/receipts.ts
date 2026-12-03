@@ -67,7 +67,7 @@ export function posVatAmount(raw: unknown): unknown {
 /** Ticks a sale as certified. Always a human statement about something done elsewhere: audited, reversible. */
 export async function markFiscalDoc(organizationId: string, userId: string, id: string, input: { kind: FiscalDocKind; ref?: string | null }) {
   const tx = await db.paymentTransaction.findFirst({ where: { ...inPersonSalesWhere(organizationId), id } });
-  if (!tx) throw new Error("Incasso non trovato tra le vendite in presenza");
+  if (!tx) throw new Error("Incasso non trovato tra le vendite SumUp");
   if (!FISCAL_DOC_KINDS.includes(input.kind)) throw new Error("Tipo di documento non valido");
   const ref = input.ref?.trim().slice(0, 60) || null;
   await db.paymentTransaction.update({ where: { id }, data: { fiscalDocKind: input.kind, fiscalDocRef: ref, fiscalDocAt: new Date() } });
@@ -76,7 +76,7 @@ export async function markFiscalDoc(organizationId: string, userId: string, id: 
 
 export async function clearFiscalDoc(organizationId: string, userId: string, id: string) {
   const tx = await db.paymentTransaction.findFirst({ where: { ...inPersonSalesWhere(organizationId), id } });
-  if (!tx) throw new Error("Incasso non trovato tra le vendite in presenza");
+  if (!tx) throw new Error("Incasso non trovato tra le vendite SumUp");
   await db.paymentTransaction.update({ where: { id }, data: { fiscalDocKind: null, fiscalDocRef: null, fiscalDocAt: null } });
   await audit({ organizationId, userId, action: "receipt.unmarked", entityType: "PaymentTransaction", entityId: id, metadata: { was: tx.fiscalDocKind, ref: tx.fiscalDocRef } });
 }

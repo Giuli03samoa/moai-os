@@ -116,7 +116,7 @@ export const getOrder = defineTool({
 
 export const listPayments = defineTool({
   name: "list_payments",
-  description: "Transazioni di pagamento. ledger ORDER = registrate dal negozio; PROCESSOR = ledger del gateway (commissioni, netto, payout). provider \"sumup\" = vendite in presenza a eventi (inPerson: true, senza ordine Shopify, con i prodotti venduti se registrati nel catalogo SumUp; fiscalDoc dice se lo scontrino o la fattura è stato segnato come fatto dall'utente nella pagina Scontrini, null = ancora da fare). unreconciledOnly mostra transazioni gateway online senza corrispondenza confermata.",
+  description: "Transazioni di pagamento. ledger ORDER = registrate dal negozio; PROCESSOR = ledger del gateway (commissioni, netto, payout). provider \"sumup\" = vendite fuori dal sito: eventi, pop-up e link di pagamento SumUp (inPerson: true, senza ordine Shopify, con i prodotti venduti se registrati nel catalogo SumUp; fiscalDoc dice se lo scontrino o la fattura è stato segnato come fatto dall'utente nella pagina Scontrini, null = ancora da fare). unreconciledOnly mostra transazioni gateway online senza corrispondenza confermata.",
   schema: z.object({ ledger: z.enum(["ORDER", "PROCESSOR"]).optional(), provider: z.string().max(40).optional(), unreconciledOnly: z.boolean().optional(), period: PERIOD.optional(), from: DATE.optional(), to: DATE.optional(), limit: LIMIT }),
   risk: "read",
   minRole: "VIEWER",
@@ -533,7 +533,7 @@ export const listGarments = defineTool({
 
 export const getAnnualReport = defineTool({
   name: "get_annual_report",
-  description: "Bilancio gestionale di un anno solare (pagina Bilancio): ricavi IVA esclusa (online Shopify e in presenza SumUp), costi IVA esclusa per categoria (dalle spese e fatture), risultato, cassa IVA inclusa (accrediti e fatture pagate), IVA stimata, mese per mese e cosa manca (es. estratto conto). Non è il bilancio d'esercizio: niente rimanenze né ammortamenti, dillo sempre.",
+  description: "Bilancio gestionale di un anno solare (pagina Bilancio): ricavi IVA esclusa (online Shopify e SumUp fuori dal sito), costi IVA esclusa per categoria (dalle spese e fatture), risultato, cassa IVA inclusa (accrediti e fatture pagate), IVA stimata, mese per mese e cosa manca (es. estratto conto). Non è il bilancio d'esercizio: niente rimanenze né ammortamenti, dillo sempre.",
   schema: z.object({ year: z.number().int().min(2024).max(2100).optional().describe("Anno, default quello in corso") }),
   risk: "read",
   minRole: "VIEWER",

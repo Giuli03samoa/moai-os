@@ -108,7 +108,7 @@ async function Transactions({ sp, range, auth, extra, exportQs }: Ctx) {
           { key: "amount", label: "Importo", sortable: true, align: "right", render: (r) => fmtMoney(r.amount.toString(), r.currency) },
           { key: "fee", label: "Commissione", align: "right", render: (r) => (r.fee ? fmtMoney(r.fee.toString(), r.currency) : <span className="text-graphite">—</span>) },
           { key: "net", label: "Netto", align: "right", render: (r) => (r.net ? fmtMoney(r.net.toString(), r.currency) : <span className="text-graphite">—</span>) },
-          { key: "order", label: "Ordine", render: (r) => (r.order ? <Link href={`/orders/${r.order.id}`} className="hover:underline">{r.order.name}</Link> : r.inPerson ? <Badge tone="muted">in presenza</Badge> : r.ledger === "PROCESSOR" ? <span className="text-xs text-warn">{r.reconciliations.some((x) => x.status === "SUGGESTED") ? "da verificare" : "non riconciliata"}</span> : <span className="text-graphite">{r.orderRef ?? "—"}</span>) },
+          { key: "order", label: "Ordine", render: (r) => (r.order ? <Link href={`/orders/${r.order.id}`} className="hover:underline">{r.order.name}</Link> : r.inPerson ? <Badge tone="muted">{r.gateway?.startsWith("ECOM") ? "link SumUp" : "in presenza"}</Badge> : r.ledger === "PROCESSOR" ? <span className="text-xs text-warn">{r.reconciliations.some((x) => x.status === "SUGGESTED") ? "da verificare" : "non riconciliata"}</span> : <span className="text-graphite">{r.orderRef ?? "—"}</span>) },
           { key: "source", label: "Origine", render: (r) => <SourceTag source={r.source} updatedAt={r.syncedAt} demo={r.isDemo} /> },
         ]} />
     </div>

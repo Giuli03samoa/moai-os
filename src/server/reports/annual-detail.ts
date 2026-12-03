@@ -130,7 +130,7 @@ export function detailCsv(d: AnnualDetail) {
   const q = (s: string | null | undefined) => `"${(s ?? "").replace(/"/g, '""')}"`;
   const date = (x: Date | null) => (x ? x.toISOString().slice(0, 10) : "");
   const lines = ["Tipo;Data;Categoria;Controparte;Descrizione;Imponibile;IVA;Totale;Documento;Pagato/incassato il"];
-  for (const r of d.revenue) lines.push(["Ricavo", date(r.date), r.source === "INVOICE" ? "Fatture emesse" : r.source === "IN_PERSON" ? "Vendite in presenza" : "Vendite online", q(r.party), q(r.description), n(r.net), n(r.vat), n(r.gross), q(r.document), date(r.collectedAt)].join(";"));
+  for (const r of d.revenue) lines.push(["Ricavo", date(r.date), r.source === "INVOICE" ? "Fatture emesse" : r.source === "IN_PERSON" ? "Vendite SumUp" : "Vendite online", q(r.party), q(r.description), n(r.net), n(r.vat), n(r.gross), q(r.document), date(r.collectedAt)].join(";"));
   for (const c of d.costs) lines.push(["Costo", date(c.date), q(c.categoryLabel), q(c.supplier), q(c.description), n(c.net), "", "", q(c.document), date(c.paidAt)].join(";"));
   return "﻿" + lines.join("\n") + "\n";
 }
