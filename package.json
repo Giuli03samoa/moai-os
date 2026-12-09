@@ -43,13 +43,13 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
-    "fast-xml-parser": "^5.11.2",
+    "fast-xml-parser": "5.12.1",
     "geist": "^1.8.1",
     "imapflow": "2.8.0",
     "lucide-react": "^1.58.0",
     "mailparser": "3.12.2",
-    "next": "^15.5.28",
-    "nodemailer": "^7.0.13",
+    "next": "15.5.29",
+    "nodemailer": "10.6.1",
     "otpauth": "^9.5.2",
     "papaparse": "^5.7.0",
     "qrcode": "^1.5.4",
@@ -66,7 +66,6 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@types/mailparser": "3.9.0",
     "@types/node": "^22.20.5",
-    "@types/nodemailer": "8.0.2",
     "@types/papaparse": "^5.5.2",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
@@ -87,5 +86,14 @@
     "esbuild@0.28.2": true,
     "prisma@6.19.3": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.33"
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.5"
+    }
   }
 }
