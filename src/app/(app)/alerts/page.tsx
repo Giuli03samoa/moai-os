@@ -26,6 +26,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
           <Link key={s} href={`/alerts?status=${s}`} className={`rounded-full px-3 py-1 text-xs ${status === s ? "bg-blackout text-crocus" : "bg-cloud text-graphite hover:text-blackout"}`}>{l}</Link>
         ))}
       </div>
+      <Link href="/settings#notifiche" className="mb-3 block text-xs text-graphite underline-offset-4 hover:underline md:hidden">Ricevi gli avvisi come notifiche sul telefono →</Link>
       <div className="flex flex-col gap-2">
         {rows.length === 0 ? <Card><CardContent className="py-10 text-center text-sm text-graphite">Nessun avviso in questo stato.</CardContent></Card> : null}
         {rows.map((a) => {

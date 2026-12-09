@@ -4,6 +4,7 @@ import { agentMonthlyBudgetUsd } from "./config";
 import { monthSpendUsd } from "./engine";
 import { expirePendingApprovals } from "./approvals";
 import { notifyCriticalAlerts } from "../notify";
+import { pushAlerts, severityAtLeast, type PushAlert } from "../notify/push";
 
 /**
  * Proactive monitor: rule-based (no LLM), runs every scheduler cycle. Each rule produces alerts
@@ -138,6 +139,7 @@ export async function runMonitor(organizationId: string): Promise<{ created: num
   const byKey = new Map(existing.map((a) => [a.dedupeKey, a]));
   let created = 0, updated = 0, resolved = 0, notified = 0;
   const newCritical: AlertCandidate[] = [];
+  const toPush: PushAlert[] = []; // new, reopened or escalated alerts of level WARNING and up (each device filters further)
   for (const c of candidates) {
     const prev = byKey.get(c.dedupeKey);
     const data = (c.data ?? {}) as Prisma.InputJsonValue;
@@ -145,12 +147,15 @@ export async function runMonitor(organizationId: string): Promise<{ created: num
       await db.alert.create({ data: { organizationId, dedupeKey: c.dedupeKey, kind: c.kind, severity: c.severity, title: c.title, body: c.body, href: c.href ?? null, data } });
       created++;
       if (c.severity === "CRITICAL") newCritical.push(c);
+      if (severityAtLeast(c.severity, "WARNING")) toPush.push(c);
     } else {
       const reopen = prev.status === "RESOLVED" || (prev.status === "SNOOZED" && prev.snoozedUntil && prev.snoozedUntil < snapshot.now);
       const escalated = prev.severity !== "CRITICAL" && c.severity === "CRITICAL";
       await db.alert.update({ where: { id: prev.id }, data: { severity: c.severity, title: c.title, body: c.body, href: c.href ?? null, data, lastSeenAt: snapshot.now, ...(reopen ? { status: "OPEN", resolvedAt: null, snoozedUntil: null, firstSeenAt: snapshot.now } : {}) } });
       updated++;
       if ((reopen || escalated) && c.severity === "CRITICAL") newCritical.push(c);
+      const raised = !severityAtLeast(prev.severity, c.severity);
+      if ((reopen || raised) && severityAtLeast(c.severity, "WARNING")) toPush.push(c);
     }
   }
   const currentKeys = new Set(candidates.map((c) => c.dedupeKey));
@@ -163,6 +168,14 @@ export async function runMonitor(organizationId: string): Promise<{ created: num
   if (newCritical.length) {
     const channels = await notifyCriticalAlerts(organizationId, newCritical);
     if (channels.length) notified = newCritical.length;
+  }
+  if (toPush.length) {
+    // A push failure must never stop the monitor.
+    try {
+      notified += await pushAlerts(organizationId, toPush);
+    } catch (e) {
+      console.error("push degli avvisi non riuscito:", (e as Error).message);
+    }
   }
   return { created, updated, resolved, notified };
 }

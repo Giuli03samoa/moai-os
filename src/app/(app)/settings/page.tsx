@@ -12,11 +12,14 @@ import { revokeDeviceKeyAction } from "@/server/actions/device-keys";
 import { PasskeySetup } from "@/components/passkey";
 import { revokePasskeyAction } from "@/server/actions/passkeys";
 import { onPasskeyHost } from "@/server/auth/passkey";
+import { PushSetup } from "@/components/push-setup";
+import { removePushAction, setPushLevelAction, testPushAction } from "@/server/actions/push";
+import { pushPublicKey } from "@/server/notify/push";
 
 const ROLES = ["OWNER", "ADMIN", "ACCOUNTANT", "OPERATIONS", "VIEWER"] as const;
 const ROLE_HELP: Record<string, string> = { OWNER: "tutto, inclusi altri owner", ADMIN: "integrazioni, utenti, impostazioni", ACCOUNTANT: "riconciliazione, pagamenti fatture, import", OPERATIONS: "sync, upload XML, import CSV, spedizioni", VIEWER: "sola lettura ed export" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string; token?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ notice?: string; error?: string; token?: string; pushNotice?: string; pushError?: string }> }) {
   const auth = await requireAuth();
   const sp = await searchParams;
   const isAdmin = hasRole(auth.role, "ADMIN");
@@ -30,6 +33,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const deviceKeys = await db.deviceKey.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId, revokedAt: null }, orderBy: { createdAt: "asc" } });
   const passkeys = await db.passkey.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId, revokedAt: null }, orderBy: { createdAt: "asc" } });
   const viaPasskeyHost = await onPasskeyHost();
+  const pushDevices = await db.pushSubscription.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId }, orderBy: { createdAt: "asc" } });
   const [spent, runs, tokens] = await Promise.all([
     monthSpendUsd(auth.organizationId),
     db.agentRun.groupBy({ by: ["kind"], where: { organizationId: auth.organizationId, startedAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } }, _count: { _all: true }, _sum: { costUsd: true, inputTokens: true, outputTokens: true } }),
@@ -107,6 +111,40 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   ))}
                 </TBody>
               </Table>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card id="notifiche" className="scroll-mt-24">
+          <CardHeader><CardTitle>Notifiche sul telefono</CardTitle><CardDescription>Quando il monitor trova un avviso nuovo (o uno diventa più grave) ti arriva una notifica, come da un&apos;app. Tocchi la notifica e si apre la pagina giusta. Serve il Mac acceso.</CardDescription></CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            {sp.pushNotice ? <Notice tone="ok">{sp.pushNotice}</Notice> : null}
+            {sp.pushError ? <Notice tone="bad">{sp.pushError}</Notice> : null}
+            <PushSetup publicKey={pushPublicKey()} subscribedEndpoints={pushDevices.map((d) => d.endpoint)} />
+            {pushDevices.length ? (
+              <div className="flex flex-col divide-y divide-smoke/70 rounded-xl border border-smoke/80">
+                {pushDevices.map((d) => (
+                  <div key={d.id} className="flex flex-col gap-2 p-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-sm font-medium">{d.name}</span>
+                      <span className="text-[11px] text-graphite">{d.lastSuccessAt ? `ultima notifica ${fmtDate(d.lastSuccessAt, auth.timezone, true)}` : `attivato ${fmtDate(d.createdAt, auth.timezone)}`}</span>
+                    </div>
+                    {d.lastError ? <p className="text-xs text-bad">Ultimo invio non riuscito: {d.lastError}</p> : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <form action={setPushLevelAction} className="flex items-center gap-1">
+                        <input type="hidden" name="id" value={d.id} />
+                        <Select name="level" defaultValue={d.minSeverity === "CRITICAL" ? "CRITICAL" : "WARNING"} className="h-8 w-auto text-xs">
+                          <option value="WARNING">Critici e da guardare</option>
+                          <option value="CRITICAL">Solo critici</option>
+                        </Select>
+                        <Button size="sm" variant="outline">Salva</Button>
+                      </form>
+                      <form action={testPushAction}><input type="hidden" name="id" value={d.id} /><Button size="sm" variant="outline">Invia una prova</Button></form>
+                      <form action={removePushAction}><input type="hidden" name="id" value={d.id} /><Button size="sm" variant="ghost" className="text-bad">Disattiva</Button></form>
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : null}
           </CardContent>
         </Card>

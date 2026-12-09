@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   applicationName: "MOAI OS",
   appleWebApp: { capable: true, title: "MOAI OS", statusBarStyle: "black-translucent" },
+  // Next only emits "mobile-web-app-capable"; older iOS versions read the Apple name to open the Home-screen icon as an app.
+  other: { "apple-mobile-web-app-capable": "yes" },
   icons: { icon: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/apple-touch-icon.png" },
 };
 

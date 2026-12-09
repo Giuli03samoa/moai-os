@@ -286,6 +286,7 @@ model Organization {
   sessions            Session[]
   deviceKeys          DeviceKey[]
   passkeys            Passkey[]
+  pushSubscriptions   PushSubscription[]
   connections         IntegrationConnection[]
   customers           Customer[]
   products            Product[]
@@ -344,11 +345,12 @@ model User {
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime?
 
-  memberships Membership[]
-  sessions    Session[]
-  deviceKeys  DeviceKey[]
-  passkeys    Passkey[]
-  auditLogs   AuditLog[]
+  memberships       Membership[]
+  sessions          Session[]
+  deviceKeys        DeviceKey[]
+  passkeys          Passkey[]
+  pushSubscriptions PushSubscription[]
+  auditLogs         AuditLog[]
 }
 
 /// Touch ID sign-in from the desktop app: a P-256 key generated inside the Mac's Secure Enclave.
@@ -1423,4 +1425,26 @@ model StockReceiptLine {
   variant   ProductVariant @relation(fields: [variantId], references: [id])
 
   @@unique([receiptId, variantId])
+}
+
+/// A browser/phone that receives push notifications for alerts (Web Push). The endpoint is the push service URL.
+model PushSubscription {
+  id             String        @id @default(cuid())
+  userId         String
+  organizationId String
+  name           String
+  endpoint       String        @unique
+  p256dh         String
+  auth           String
+  minSeverity    AlertSeverity @default(WARNING)
+  userAgent      String?
+  createdAt      DateTime      @default(now())
+  lastSuccessAt  DateTime?
+  lastError      String?
+  failureCount   Int           @default(0)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+  @@index([userId])
 }
