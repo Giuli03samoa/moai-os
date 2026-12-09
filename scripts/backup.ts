@@ -9,7 +9,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { encryptBackup } from "./backup-format";
-import { DEFAULT_BACKUP_DIR, LABELS, REPO, domain, isLoaded, launchctl, readPassphrase, waitPort } from "./service/common";
+import { DEFAULT_BACKUP_DIR, LABELS, REPO, domain, ensureDbRunning, isLoaded, launchctl, readPassphrase, waitPort } from "./service/common";
 
 const KEEP = 30;
 
@@ -21,15 +21,18 @@ async function main() {
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "moai-backup-"));
   const tar = path.join(tmp, "backup.tar.gz");
+  // A database found stopped (e.g. after an earlier failed run) is started first, so the run never leaves it down.
+  if (!(await waitPort(54329, true, 2_000)) && !(await ensureDbRunning(5 * 60_000))) throw new Error("Il database era fermo e non è ripartito");
   const t0 = Date.now();
-  launchctl(["kill", "SIGTERM", `${domain()}/${LABELS.db}`]);
   try {
-    if (!(await waitPort(54329, false, 60_000))) throw new Error("Il database non si è fermato entro 60 secondi");
+    launchctl(["kill", "SIGTERM", `${domain()}/${LABELS.db}`]);
+    if (!(await waitPort(54329, false, 5 * 60_000))) throw new Error("Il database non si è fermato entro 5 minuti");
     await new Promise((r) => setTimeout(r, 1500));
     const items = [".local/pg", ".env", ...(fs.existsSync(path.join(REPO, "storage")) ? ["storage"] : [])];
     execFileSync("tar", ["-czf", tar, "-C", REPO, ...items]);
   } finally {
-    launchctl(["kickstart", `${domain()}/${LABELS.db}`]);
+    // Always restart it, even when the stop was slow: a kickstart sent while it is still shutting down is a no-op.
+    if (!(await ensureDbRunning())) console.error(`${new Date().toISOString()} ATTENZIONE: il database non è ripartito dopo il backup`);
   }
   const offline = Math.round((Date.now() - t0) / 1000);
   const enc = await encryptBackup(fs.readFileSync(tar), passphrase);

@@ -44,3 +44,18 @@ export async function waitPort(port: number, open: boolean, timeoutMs: number): 
   }
   return false;
 }
+
+/**
+ * Brings the database service back up and waits until it accepts connections.
+ * A kickstart sent while the old process is still shutting down does nothing, and launchd does not
+ * restart a job that then exits cleanly, so this retries until the port answers or the time runs out.
+ */
+export async function ensureDbRunning(timeoutMs = 10 * 60_000): Promise<boolean> {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeoutMs) {
+    if (await waitPort(54329, true, 1_000)) return true;
+    launchctl(["kickstart", `${domain()}/${LABELS.db}`], { allowFail: true });
+    if (await waitPort(54329, true, 15_000)) return true;
+  }
+  return false;
+}
