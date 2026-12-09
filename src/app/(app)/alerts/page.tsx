@@ -34,13 +34,13 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
             <Card key={a.id}>
               <CardContent className="flex flex-wrap items-start justify-between gap-3 py-4">
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><Badge tone={sev.tone}>{sev.label}</Badge><Badge tone="outline">{ALERT_STATUS_LABEL[a.status]}</Badge><span className="font-mono text-[11px] text-graphite">{a.kind}</span></div>
+                  <div className="flex flex-wrap items-center gap-2"><Badge tone={sev.tone}>{sev.label}</Badge><Badge tone="outline">{ALERT_STATUS_LABEL[a.status]}</Badge><span className="hidden font-mono text-[11px] text-graphite sm:inline">{a.kind}</span></div>
                   <p className="mt-1.5 font-medium">{a.href ? <Link href={a.href} className="hover:underline">{a.title} →</Link> : a.title}</p>
                   <p className="mt-0.5 text-sm text-graphite">{a.body}</p>
                   <p className="mt-1 text-[11px] text-graphite">rilevato {fmtDate(a.firstSeenAt, auth.timezone, true)} · ultimo controllo {fmtRelative(a.lastSeenAt)}{a.snoozedUntil ? ` · rinviato fino al ${fmtDate(a.snoozedUntil, auth.timezone)}` : ""}{a.resolvedAt ? ` · risolto ${fmtRelative(a.resolvedAt)}` : ""}</p>
                 </div>
                 {canAct && a.status !== "RESOLVED" ? (
-                  <div className="flex flex-wrap gap-1">
+                  <div className="-mx-1 flex w-full flex-wrap gap-1 border-t border-smoke/70 pt-2 sm:mx-0 sm:w-auto sm:border-0 sm:pt-0">
                     <form action={alertToTaskAction}><input type="hidden" name="id" value={a.id} /><Button size="sm" variant="outline">Crea task</Button></form>
                     {a.status !== "ACKNOWLEDGED" ? <form action={setAlertStatusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="ACKNOWLEDGED" /><Button size="sm" variant="ghost">Preso in carico</Button></form> : null}
                     <form action={setAlertStatusAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="SNOOZED" /><input type="hidden" name="days" value="7" /><Button size="sm" variant="ghost">Rinvia 7g</Button></form>

@@ -1,8 +1,9 @@
-import { Activity, BarChart3, Bell, Bot, CheckSquare, CreditCard, Factory, FileText, LayoutDashboard, Megaphone, Package, PenTool, PiggyBank, Plug, ReceiptText, Settings, ShoppingBag, Truck, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Bell, Bot, CheckSquare, CreditCard, Factory, FileText, LayoutDashboard, Megaphone, Package, PenTool, PiggyBank, Plug, ReceiptText, Settings, ShoppingBag, TrendingUp, Truck, type LucideIcon } from "lucide-react";
 import type { NavIcon } from "./nav-items";
 
 export const NAV_ICONS: Record<NavIcon, LucideIcon> = {
   overview: LayoutDashboard,
+  sales: TrendingUp,
   assistant: Bot,
   alerts: Bell,
   tasks: CheckSquare,

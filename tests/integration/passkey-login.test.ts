@@ -48,7 +48,7 @@ async function setup() {
   await db.user.update({ where: { id: user.id }, data: { mfaEnabledAt: new Date() } });
   const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const credId = Buffer.from(sha256Hex(user.id + Math.random()), "hex");
-  const pk = await db.passkey.create({ data: { userId: user.id, organizationId: org.id, name: "iPhone", credentialId: b64url(credId), publicKey: coseKey(publicKey), counter: 0, transports: ["internal"], rpId: RP_ID } });
+  const pk = await db.passkey.create({ data: { userId: user.id, organizationId: org.id, name: "iPhone", credentialId: b64url(credId), publicKey: new Uint8Array(coseKey(publicKey)), counter: 0, transports: ["internal"], rpId: RP_ID } });
   return { user, pk, privateKey, credId };
 }
 

@@ -226,6 +226,29 @@ html[data-desktop] .desktop-titlebar-pad {
   padding-top: 30px;
 }
 
+/* Phone (iPhone home-screen app with a translucent status bar): keep content clear of the notch and the home bar. */
+.safe-top { padding-top: env(safe-area-inset-top); }
+.safe-top-offset { margin-top: env(safe-area-inset-top); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+.mobile-main-pad { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+@media (min-width: 768px) {
+  .mobile-main-pad { padding-bottom: 2.25rem; }
+}
+/* The assistant chat fills the screen between the top bar and the tab bar on phones. */
+.chat-viewport { height: calc(100vh - 13rem); }
+@media (max-width: 767px) {
+  .chat-viewport {
+    /* top bar 52 + page top padding 20 + conversation bar 48 + bottom padding (tab bar) 88 */
+    height: calc(100dvh - 208px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    min-height: 360px;
+  }
+  /* iOS zooms into any field under 16px when it gets focus. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { font-size: 16px !important; }
+}
+@media (min-width: 768px) {
+  .chat-viewport { min-height: 520px; }
+}
+
 /* Markdown from the assistant and the briefing */
 .prose-moai h1, .prose-moai h2, .prose-moai h3 { font-weight: 500; margin: 1em 0 0.4em; }
 .prose-moai h1 { font-size: 1.15rem; }

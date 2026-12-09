@@ -1,5 +1,5 @@
 // Plain data shared by server and client components (icons are resolved client-side by name).
-export type NavIcon = "overview" | "assistant" | "alerts" | "tasks" | "orders" | "payments" | "receipts" | "invoices" | "shipping" | "products" | "production" | "balance" | "design" | "marketing" | "analytics" | "integrations" | "sync" | "settings";
+export type NavIcon = "overview" | "sales" | "assistant" | "alerts" | "tasks" | "orders" | "payments" | "receipts" | "invoices" | "shipping" | "products" | "production" | "balance" | "design" | "marketing" | "analytics" | "integrations" | "sync" | "settings";
 export type NavItem = { href: string; label: string; icon: NavIcon; hint: string; keywords?: string; searchable?: boolean };
 export type NavSection = { title: string; items: readonly NavItem[] };
 
@@ -8,6 +8,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     title: "Cockpit",
     items: [
       { href: "/", label: "Panoramica", icon: "overview", hint: "Briefing, numeri, avvisi e cose da fare", keywords: "home cockpit dashboard oggi" },
+      { href: "/sales", label: "Vendite", icon: "sales", hint: "Quanto hai venduto: online ed eventi", keywords: "vendite incassi oggi fatturato sumup shopify eventi" },
       { href: "/assistant", label: "Assistente", icon: "assistant", hint: "Chiedi, analizza, fai preparare", keywords: "chat claude ai agente approvazioni memoria" },
       { href: "/alerts", label: "Avvisi", icon: "alerts", hint: "Cosa richiede attenzione", keywords: "notifiche problemi monitor" },
       { href: "/tasks", label: "Attività", icon: "tasks", hint: "Le cose da fare del team", keywords: "task todo da fare" },

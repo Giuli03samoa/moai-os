@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowRight, Bell, CheckCircle2, CheckSquare, Plug, ReceiptText, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, TrendingUp, CheckCircle2, CheckSquare, Plug, ReceiptText, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
 import { requireAuth, hasRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { getDashboardMetrics } from "@/server/metrics/dashboard";
+import { getSalesOverview } from "@/server/metrics/sales";
 import { isAgentConfigured } from "@/server/agent/config";
 import { localDate } from "@/server/agent/briefing";
 import { pendingReceiptsWhere } from "@/server/receipts/receipts";
@@ -35,7 +36,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
   const range = resolvePeriod(sp, auth.timezone);
   const orgId = auth.organizationId;
   const today = localDate(auth.timezone);
-  const [metrics, briefing, alerts, tasks, approvals, connections, recentJobs, lastMonitor, receipts] = await Promise.all([
+  const [metrics, briefing, alerts, tasks, approvals, connections, recentJobs, lastMonitor, receipts, salesToday, salesMonth] = await Promise.all([
     getDashboardMetrics(orgId, range, auth.currency),
     db.briefing.findUnique({ where: { organizationId_date: { organizationId: orgId, date: today } } }),
     db.alert.findMany({ where: { organizationId: orgId, status: { in: ["OPEN", "ACKNOWLEDGED"] } }, orderBy: [{ severity: "desc" }, { lastSeenAt: "desc" }], take: 8 }),
@@ -45,6 +46,8 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
     db.syncJob.findMany({ where: { organizationId: orgId }, orderBy: { createdAt: "desc" }, take: 5 }),
     db.syncJob.findFirst({ where: { organizationId: orgId, type: "agent.monitor", status: "SUCCEEDED" }, orderBy: { finishedAt: "desc" }, select: { finishedAt: true } }),
     db.paymentTransaction.aggregate({ where: pendingReceiptsWhere(orgId), _count: { _all: true }, _sum: { amount: true } }),
+    getSalesOverview(orgId, resolvePeriod({ period: "today" }, auth.timezone), auth.timezone, 0),
+    getSalesOverview(orgId, resolvePeriod({ period: "mtd" }, auth.timezone), auth.timezone, 0),
   ]);
   const canAct = hasRole(auth.role, "OPERATIONS");
   const configured = isAgentConfigured();
@@ -81,8 +84,18 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
         ) : null}
       </section>
 
+      {/* Phone: sales first, they are what gets checked on the go */}
+      <Link href="/sales" className="theme-ink chevron-pattern mt-7 flex items-center gap-4 rounded-[20px] bg-ink p-5 text-paper md:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] uppercase tracking-[0.22em] text-[#9da2b3]">Venduto oggi</span>
+          <span className="mt-1 block text-[28px] font-medium leading-none tracking-[-0.04em] tabular">{fmtMoney(salesToday.total, auth.currency)}</span>
+          <span className="mt-2 block text-xs text-[#bcbfcc]">Questo mese {fmtMoney(salesMonth.total, auth.currency)} · {salesMonth.online.count + salesMonth.inPerson.count} vendite</span>
+        </span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-paper/10"><TrendingUp className="h-4 w-4" strokeWidth={1.75} /></span>
+      </Link>
+
       {/* Status strip */}
-      <section className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="mt-3 grid grid-cols-2 gap-3 md:mt-8 lg:grid-cols-4">
         <StatusTile href="/alerts" icon={<Bell className="h-4 w-4" strokeWidth={1.75} />} label="Avvisi aperti" value={alerts.length} tone={critical ? "bad" : alerts.length ? "warn" : "ok"} note={critical ? `${critical} critici` : alerts.length ? "da guardare" : "nessuno"} />
         <StatusTile href="/tasks" icon={<CheckSquare className="h-4 w-4" strokeWidth={1.75} />} label="Attività in corso" value={tasks.length} tone={tasks.some((t) => t.dueAt && t.dueAt < new Date()) ? "warn" : "muted"} note={tasks.some((t) => t.dueAt && t.dueAt < new Date()) ? "alcune scadute" : "in ordine"} />
         <StatusTile href="/assistant/approvals" icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.75} />} label="Da approvare" value={approvals} tone={approvals ? "warn" : "ok"} note={approvals ? "aspettano te" : "niente in sospeso"} />
@@ -123,7 +136,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
 
-        <div className="flex flex-col gap-6">
+        <div className="order-first flex flex-col gap-6 lg:order-none">
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle>Avvisi {alerts.length ? <span className="ml-1 text-sm font-normal text-graphite">{alerts.length}</span> : null}</CardTitle>
@@ -190,8 +203,8 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
         </div>
       </section>
 
-      {/* Numbers */}
-      <div>
+      {/* Numbers (the phone has the Vendite tab instead) */}
+      <div className="hidden md:block">
         <SectionTitle action={<PeriodFilter basePath="/" current={range.key} from={range.from} to={range.to} tz={auth.timezone} />}>Numeri · {fmtDate(range.from, auth.timezone)} → {fmtDate(range.to, auth.timezone)}</SectionTitle>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map((m, i) => <MetricCard key={m.key} m={m} highlight={i === 0} />)}
@@ -200,7 +213,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
       </div>
 
       {/* System */}
-      <section className="mt-9 grid gap-6 lg:grid-cols-2">
+      <section className="mt-9 hidden gap-6 md:grid lg:grid-cols-2">
         <Card>
           <CardHeader className="flex-row items-center justify-between"><CardTitle>Integrazioni</CardTitle><Button asChild variant="ghost" size="sm"><Link href="/integrations">Gestisci <ArrowRight /></Link></Button></CardHeader>
           <CardContent className="flex flex-col">

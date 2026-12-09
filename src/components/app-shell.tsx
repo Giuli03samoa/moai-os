@@ -4,12 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronsLeft, ChevronsRight, LogOut, Menu, Search, Settings, Sparkles, X } from "lucide-react";
+import { Bell, ChevronsLeft, ChevronsRight, LogOut, Search, Settings, Sparkles, X } from "lucide-react";
 import { logoutAction } from "@/server/actions/auth";
 import { NAV } from "./nav-items";
 import { NAV_ICONS } from "./nav-icons";
 import { SidebarNav, isActive } from "./sidebar-nav";
 import { CommandPalette } from "./command-palette";
+import { MobileTabBar } from "./mobile-tabbar";
 import { ThemeToggle } from "./theme-toggle";
 import { cn } from "@/lib/utils";
 
@@ -93,18 +94,35 @@ export function AppShell({ user, demo, badges, assistantEnabled, children }: { u
       {drawer ? (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-[#111]/40 animate-fade" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[var(--sidebar)] text-[#eae7e7] shadow-float animate-pop">
-            <button type="button" onClick={() => setDrawer(false)} className="absolute right-3 top-4 z-10 rounded-lg p-1.5 text-[#9da2b3] hover:text-[#eae7e7]" aria-label="Chiudi menu"><X className="h-5 w-5" /></button>
+          <aside className="safe-top absolute inset-y-0 left-0 flex w-[280px] flex-col bg-[var(--sidebar)] text-[#eae7e7] shadow-float animate-pop">
+            <button type="button" onClick={() => setDrawer(false)} className="safe-top-offset absolute right-3 top-4 z-10 rounded-lg p-1.5 text-[#9da2b3] hover:text-[#eae7e7]" aria-label="Chiudi menu"><X className="h-5 w-5" /></button>
             {sidebar(() => setDrawer(false))}
+            <div className="safe-bottom border-t border-white/[0.06] px-4 pt-3">
+              <p className="truncate px-2 text-sm text-[#eae7e7]">{user.name}</p>
+              <p className="truncate px-2 text-[11px] text-[#9da2b3]">{ROLE_LABEL[user.role] ?? user.role} · {user.orgName}</p>
+              <div className="mt-2 flex items-center justify-between gap-2 pb-3">
+                <ThemeToggle />
+                <form action={logoutAction}>
+                  <button className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-[#bcbfcc] hover:bg-[var(--sidebar-hover)] hover:text-[#eae7e7]"><LogOut className="h-4 w-4" strokeWidth={1.75} /> Esci</button>
+                </form>
+              </div>
+            </div>
           </aside>
         </div>
       ) : null}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="glass desktop-titlebar-pad sticky top-0 z-30 border-b border-[var(--hairline)] print:hidden">
+        <header className="safe-top sticky top-0 z-30 bg-[var(--sidebar)] text-[#eae7e7] print:hidden md:hidden">
+          {demo ? <div className="bg-warn-bg px-4 py-1 text-center text-[11px] font-medium text-warn">Ambiente demo: dati fittizi</div> : null}
+          <div className="flex h-[52px] items-center gap-3 px-4">
+            <Link href="/" aria-label="Oggi" className="shrink-0"><Image src="/brand/moai-icon-cream.png" alt="MOAI" width={34} height={16} className="h-auto w-[34px]" /></Link>
+            <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{current.href === "/" ? "Oggi" : current.label}</span>
+            <button type="button" onClick={() => setPalette(true)} className="flex h-9 w-9 items-center justify-center rounded-full text-[#bcbfcc] active:bg-white/10" aria-label="Cerca"><Search className="h-[18px] w-[18px]" strokeWidth={1.75} /></button>
+          </div>
+        </header>
+        <header className="glass desktop-titlebar-pad sticky top-0 z-30 hidden border-b border-[var(--hairline)] print:hidden md:block">
           {demo ? <div className="bg-warn-bg px-4 py-1 text-center text-[11px] font-medium text-warn">Ambiente demo: i dati contrassegnati come demo sono fittizi</div> : null}
           <div className="flex h-14 items-center gap-3 px-4 md:px-8">
-            <button type="button" onClick={() => setDrawer(true)} className="-ml-1 rounded-lg p-1.5 text-graphite hover:bg-cloud hover:text-blackout md:hidden" aria-label="Apri menu"><Menu className="h-5 w-5" /></button>
             <div className="hidden min-w-0 items-center gap-2 text-sm lg:flex">
               <CurrentIcon className="h-4 w-4 shrink-0 text-graphite" strokeWidth={1.75} />
               <span className="truncate font-medium">{current.label}</span>
@@ -148,9 +166,10 @@ export function AppShell({ user, demo, badges, assistantEnabled, children }: { u
             </div>
           </div>
         </header>
-        <main key={pathname} className="page-enter mx-auto w-full max-w-[1400px] flex-1 px-4 py-7 md:px-8 md:py-9 print:max-w-none print:p-0">{children}</main>
+        <main key={pathname} className="page-enter mobile-main-pad mx-auto w-full max-w-[1400px] flex-1 px-4 pt-5 md:px-8 md:py-9 print:max-w-none print:p-0">{children}</main>
       </div>
 
+      <MobileTabBar badges={badges} onMore={() => setDrawer(true)} />
       <CommandPalette open={palette} onOpenChange={setPalette} assistantEnabled={assistantEnabled} />
     </div>
   );

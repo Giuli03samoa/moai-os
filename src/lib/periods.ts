@@ -1,6 +1,6 @@
 import { TZDate } from "@date-fns/tz";
 
-export type PeriodKey = "7d" | "30d" | "mtd" | "qtd" | "ytd" | "last_month" | "custom";
+export type PeriodKey = "today" | "7d" | "30d" | "mtd" | "qtd" | "ytd" | "last_month" | "custom";
 
 export const PERIODS: Array<{ key: PeriodKey; label: string }> = [
   { key: "7d", label: "7 giorni" },
@@ -30,6 +30,7 @@ function resolve(params: { period?: string; from?: string; to?: string }, tz: st
     }
   }
   switch (key) {
+    case "today": return { key, from: startOfDay(now), to: endOfToday };
     case "7d": return { key, from: startOfDay(new TZDate(now.getTime() - 6 * 86_400_000, tz)), to: endOfToday };
     case "mtd": return { key, from: new TZDate(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, tz), to: endOfToday };
     case "last_month": return { key, from: new TZDate(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, tz), to: new TZDate(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999, tz) };

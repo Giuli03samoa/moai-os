@@ -4,7 +4,7 @@ import { db } from "@/server/db";
 import { agentModel, agentMonthlyBudgetUsd, isAgentConfigured } from "@/server/agent/config";
 import { monthSpendUsd } from "@/server/agent/engine";
 import { archiveConversationAction, decideApprovalAction, newConversationAction } from "@/server/actions/agent";
-import { Plus, Sparkles } from "lucide-react";
+import { ChevronLeft, Plus, ShieldAlert, Sparkles } from "lucide-react";
 import { fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Notice, PageHeader } from "@/components/ui/primitives";
@@ -78,11 +78,20 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const budget = agentMonthlyBudgetUsd();
   return (
     <div>
+      {current ? (
+        <div className="mb-3 flex h-9 items-center gap-2 md:hidden">
+          <Link href="/assistant" className="-ml-1.5 flex h-9 shrink-0 items-center gap-0.5 rounded-full pr-2 text-sm text-graphite active:bg-cloud"><ChevronLeft className="h-5 w-5" /> Chat</Link>
+          <span className="min-w-0 flex-1 truncate text-center text-sm font-medium">{current.title}</span>
+          <form action={newConversationAction}><button className="flex h-9 w-9 items-center justify-center rounded-full bg-blackout text-crocus" aria-label="Nuova conversazione"><Plus className="h-4 w-4" /></button></form>
+        </div>
+      ) : null}
+      <div className={current ? "hidden md:block" : ""}>
       <PageHeader title="Assistente" subtitle={`Il tuo assistente operativo su MOAI OS. Modello ${agentModel()} · speso questo mese ${spent.toFixed(2)} / ${budget} USD.`} actions={<><Button asChild variant="ghost" size="sm"><Link href="/assistant/approvals">Approvazioni</Link></Button><Button asChild variant="ghost" size="sm"><Link href="/assistant/memory">Memoria</Link></Button><form action={newConversationAction}><Button type="submit" size="sm">Nuova conversazione</Button></form></>} />
+      </div>
       {sp.notice ? <div className="mb-4"><Notice tone="ok">{sp.notice}</Notice></div> : null}
       {!configured ? <div className="mb-4"><Notice tone="warn">L&apos;assistente non è configurato: aggiungi <code>ANTHROPIC_API_KEY</code> al file <code>.env</code> del server (chiave da console.anthropic.com) e riavvia. Il resto di MOAI OS funziona comunque.</Notice></div> : null}
       <div className="grid gap-5 lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_290px]">
-        <aside className="surface flex max-h-[calc(100vh-13rem)] flex-col rounded-[18px] border border-[var(--hairline)] p-2 lg:sticky lg:top-24">
+        <aside className={cn("surface max-h-[calc(100vh-13rem)] flex-col rounded-[18px] border border-[var(--hairline)] p-2 lg:sticky lg:top-24 lg:order-none lg:flex", current ? "hidden" : "order-last flex")}>
           <form action={newConversationAction} className="p-1"><Button type="submit" variant="secondary" size="sm" className="w-full justify-start"><Plus /> Nuova conversazione</Button></form>
           <p className="px-3 pb-1 pt-3 text-[11px] font-medium text-space">Conversazioni</p>
           <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
@@ -98,9 +107,31 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         </aside>
         <div className="min-w-0">
           {current ? (
-            <Chat key={current.id} conversationId={current.id} initialMessages={toChatMessages(rows)} initialPrompt={sp.q} configured={configured} />
+            <Chat
+              key={current.id}
+              conversationId={current.id}
+              initialMessages={toChatMessages(rows)}
+              initialPrompt={sp.q}
+              configured={configured}
+              banner={approvals.length ? (
+            <div className="mx-auto mb-4 flex max-w-3xl flex-col gap-2 xl:hidden">
+              {approvals.map((a) => (
+                <div key={a.id} className="rounded-2xl border border-warn/25 bg-warn-bg p-3">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-warn"><ShieldAlert className="h-3.5 w-3.5" /> Da approvare · {a.toolName}</p>
+                  <p className="mt-1 text-sm text-blackout">{a.summary}</p>
+                  {canApprove ? (
+                    <div className="mt-2 flex gap-2">
+                      <form action={decideApprovalAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="decision" value="APPROVE" /><input type="hidden" name="returnTo" value={`/assistant?c=${current.id}`} /><Button size="sm">Approva</Button></form>
+                      <form action={decideApprovalAction}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="decision" value="REJECT" /><input type="hidden" name="returnTo" value={`/assistant?c=${current.id}`} /><Button size="sm" variant="outline">Rifiuta</Button></form>
+                    </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+              ) : null}
+            />
           ) : (
-            <div className="surface flex min-h-[520px] flex-col items-center justify-center rounded-[22px] border border-[var(--hairline)] px-6 py-14 text-center">
+            <div className="surface flex flex-col items-center justify-center rounded-[22px] border border-[var(--hairline)] px-5 py-10 text-center md:min-h-[520px] md:px-6 md:py-14">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blackout text-crocus"><Sparkles className="h-6 w-6" strokeWidth={1.5} /></div>
               <h2 className="mt-5 text-2xl font-medium tracking-[-0.035em]">Cosa vuoi sapere o fare oggi?</h2>
               <p className="mt-2 max-w-md text-sm text-graphite">Leggo ordini, pagamenti, fatture, produzione e marketing. Creo attività, progetti e sketch. Le azioni delicate aspettano sempre il tuo sì.</p>

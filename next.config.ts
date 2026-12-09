@@ -23,6 +23,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A second instance (e.g. a preview on another port) must not overwrite the build the service runs.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   poweredByHeader: false,
   // Integration code (Prisma, node:crypto) must stay server-side only.
   serverExternalPackages: ["@prisma/client", "embedded-postgres", "imapflow", "mailparser", "nodemailer"],

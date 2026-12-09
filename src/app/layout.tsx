@@ -13,7 +13,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  // Content may run under the iPhone status bar and home indicator: the shell pads with env(safe-area-inset-*).
+  viewportFit: "cover",
   themeColor: [
+    // On a phone the top bar is MOAI black in both themes.
+    { media: "(max-width: 767px)", color: "#222222" },
     { media: "(prefers-color-scheme: light)", color: "#eae7e7" },
     { media: "(prefers-color-scheme: dark)", color: "#191919" },
   ],
