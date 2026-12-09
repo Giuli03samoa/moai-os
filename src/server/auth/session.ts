@@ -32,8 +32,9 @@ export async function createSession(userId: string, organizationId: string, opts
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    // Secure whenever the app is served over HTTPS. A local production build on http://localhost keeps working.
-    secure: (process.env.APP_URL ?? "").startsWith("https://"),
+    // Secure whenever this request came over HTTPS (APP_URL, or the Tailscale proxy used by the phone).
+    // The Mac app on http://localhost keeps working.
+    secure: (process.env.APP_URL ?? "").startsWith("https://") || h.get("x-forwarded-proto") === "https",
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_MS / 1000,

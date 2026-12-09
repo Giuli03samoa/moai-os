@@ -9,6 +9,9 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, Field
 import { Button } from "@/components/ui/button";
 import { TouchIdSetup } from "@/components/touch-id";
 import { revokeDeviceKeyAction } from "@/server/actions/device-keys";
+import { PasskeySetup } from "@/components/passkey";
+import { revokePasskeyAction } from "@/server/actions/passkeys";
+import { onPasskeyHost } from "@/server/auth/passkey";
 
 const ROLES = ["OWNER", "ADMIN", "ACCOUNTANT", "OPERATIONS", "VIEWER"] as const;
 const ROLE_HELP: Record<string, string> = { OWNER: "tutto, inclusi altri owner", ADMIN: "integrazioni, utenti, impostazioni", ACCOUNTANT: "riconciliazione, pagamenti fatture, import", OPERATIONS: "sync, upload XML, import CSV, spedizioni", VIEWER: "sola lettura ed export" };
@@ -25,6 +28,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     db.session.count({ where: { organizationId: auth.organizationId, revokedAt: null, expiresAt: { gt: new Date() } } }),
   ]);
   const deviceKeys = await db.deviceKey.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId, revokedAt: null }, orderBy: { createdAt: "asc" } });
+  const passkeys = await db.passkey.findMany({ where: { userId: auth.userId, organizationId: auth.organizationId, revokedAt: null }, orderBy: { createdAt: "asc" } });
+  const viaPasskeyHost = await onPasskeyHost();
   const [spent, runs, tokens] = await Promise.all([
     monthSpendUsd(auth.organizationId),
     db.agentRun.groupBy({ by: ["kind"], where: { organizationId: auth.organizationId, startedAt: { gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) } }, _count: { _all: true }, _sum: { costUsd: true, inputTokens: true, outputTokens: true } }),
@@ -76,6 +81,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       <TD>{fmtDate(k.createdAt, auth.timezone)}</TD>
                       <TD>{k.lastUsedAt ? fmtDate(k.lastUsedAt, auth.timezone) : "—"}</TD>
                       <TD><form action={revokeDeviceKeyAction}><input type="hidden" name="id" value={k.id} /><Button size="sm" variant="ghost" className="text-bad">Disattiva</Button></form></TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader><CardTitle>Accesso con Face ID</CardTitle><CardDescription>Sull&apos;iPhone entri con Face ID, senza password né codice. La chiave resta nel Portachiavi del telefono e non arriva mai a MOAI OS: se perdi il telefono, disattivalo da qui.</CardDescription></CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <PasskeySetup onPasskeyHost={viaPasskeyHost} />
+            {passkeys.length ? (
+              <Table>
+                <THead><TR><TH>Dispositivo</TH><TH>Attivato</TH><TH>Ultimo accesso</TH><TH></TH></TR></THead>
+                <TBody>
+                  {passkeys.map((k) => (
+                    <TR key={k.id}>
+                      <TD>{k.name}</TD>
+                      <TD>{fmtDate(k.createdAt, auth.timezone)}</TD>
+                      <TD>{k.lastUsedAt ? fmtDate(k.lastUsedAt, auth.timezone) : "—"}</TD>
+                      <TD><form action={revokePasskeyAction}><input type="hidden" name="id" value={k.id} /><Button size="sm" variant="ghost" className="text-bad">Disattiva</Button></form></TD>
                     </TR>
                   ))}
                 </TBody>

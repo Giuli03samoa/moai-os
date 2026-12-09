@@ -285,6 +285,7 @@ model Organization {
   memberships         Membership[]
   sessions            Session[]
   deviceKeys          DeviceKey[]
+  passkeys            Passkey[]
   connections         IntegrationConnection[]
   customers           Customer[]
   products            Product[]
@@ -346,6 +347,7 @@ model User {
   memberships Membership[]
   sessions    Session[]
   deviceKeys  DeviceKey[]
+  passkeys    Passkey[]
   auditLogs   AuditLog[]
 }
 
@@ -359,6 +361,29 @@ model DeviceKey {
   name           String
   fingerprint    String       @unique // sha256 hex of the SPKI public key
   publicKey      String // SPKI DER, base64
+  createdAt      DateTime     @default(now())
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([userId])
+}
+
+/// Face ID / Touch ID sign-in from a browser (WebAuthn passkey), e.g. the iPhone over Tailscale.
+/// Only the public key is stored; the private key stays in the phone's keychain.
+model Passkey {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  name           String
+  credentialId   String       @unique // base64url
+  publicKey      Bytes // COSE public key
+  counter        Int          @default(0)
+  transports     String[]
+  deviceType     String? // singleDevice | multiDevice
+  backedUp       Boolean      @default(false)
+  rpId           String
   createdAt      DateTime     @default(now())
   lastUsedAt     DateTime?
   revokedAt      DateTime?

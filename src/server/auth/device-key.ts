@@ -10,7 +10,7 @@ import { randomToken, sha256Hex } from "../crypto";
  * so the web page can never make the key sign anything else. Challenges are random, single use
  * and expire after two minutes.
  */
-export type ChallengePurpose = "login" | "register";
+export type ChallengePurpose = "login" | "register" | "passkey-login" | "passkey-register";
 const CHALLENGE_TTL_MS = 2 * 60_000;
 
 export function signedPayload(purpose: ChallengePurpose, challenge: string): Buffer {
@@ -48,6 +48,11 @@ export async function issueChallenge(purpose: ChallengePurpose, userId?: string)
   await db.authChallenge.deleteMany({ where: { expiresAt: { lt: new Date(Date.now() - 60 * 60_000) } } });
   await db.authChallenge.create({ data: { challenge, purpose, userId: userId ?? null, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) } });
   return challenge;
+}
+
+/** Stores a challenge generated elsewhere (the WebAuthn library builds its own), with the same TTL. */
+export async function saveChallenge(challenge: string, purpose: ChallengePurpose, userId?: string): Promise<void> {
+  await db.authChallenge.create({ data: { challenge, purpose, userId: userId ?? null, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) } });
 }
 
 /** Marks the challenge used. True only the first time, before it expires, for the same purpose (and user). */
