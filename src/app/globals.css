@@ -237,10 +237,22 @@ html[data-desktop] .desktop-titlebar-pad {
 /* The assistant chat fills the screen between the top bar and the tab bar on phones. */
 .chat-viewport { height: calc(100vh - 13rem); }
 @media (max-width: 767px) {
+  /* An entrance animation on an ancestor would trap the fixed chat inside it. */
+  .page-enter:has(.chat-viewport) > * { animation: none; }
   .chat-viewport {
-    /* top bar 52 + page top padding 20 + conversation bar 48 + bottom padding (tab bar) 88 */
-    height: calc(100dvh - 208px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    min-height: 360px;
+    position: fixed;
+    inset: 0 0 calc(61px + env(safe-area-inset-bottom)); /* stops at the tab bar */
+    z-index: 35; /* over the top bar (30), under the menu drawer (40) */
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--canvas);
+  }
+  .chat-viewport[data-keyboard] {
+    top: var(--vv-top, 0px);
+    bottom: auto;
+    height: var(--vv-height, 100dvh);
   }
   /* iOS zooms into any field under 16px when it gets focus. */
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select { font-size: 16px !important; }
@@ -268,6 +280,12 @@ html[data-desktop] .desktop-titlebar-pad {
 .prose-moai th { font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-graphite); }
 .prose-moai a { text-decoration: underline; text-underline-offset: 3px; }
 .prose-moai blockquote { border-left: 3px solid var(--color-steel); padding-left: 0.75em; color: var(--color-graphite); }
+.prose-moai { overflow-wrap: anywhere; }
+.prose-moai .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.prose-moai .table-scroll th, .prose-moai .table-scroll td { overflow-wrap: normal; }
+@media (max-width: 767px) {
+  .prose-moai .table-scroll td { min-width: 5.75rem; }
+}
 .prose-moai hr { border-color: var(--color-smoke); margin: 1em 0; }
 
 @media print {

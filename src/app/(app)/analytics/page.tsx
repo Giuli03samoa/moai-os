@@ -31,7 +31,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return (
     <div>
       <PageHeader title="Analytics" subtitle={`Fonte ordini: Shopify (agg. ${lastSync._max.syncedAt ? fmtDate(lastSync._max.syncedAt, auth.timezone, true) : "mai"}). Commissioni e costi logistici dai rispettivi ledger, dove importati.`} actions={<PeriodFilter basePath="/analytics" current={range.key} from={range.from} to={range.to} tz={auth.timezone} />} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           ["Vendite nette", fmtMoney(totals.net, auth.currency), `lorde ${fmtMoney(totals.gross, auth.currency)}`],
           ["Ordini · valore medio", `${fmtNumber(totals.orders)} · ${fmtMoney(aov, auth.currency)}`, "netto / ordini"],
@@ -39,10 +39,10 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           ["Commissioni gateway", `${fmtMoney(feeTotal, auth.currency)} (${feePct.toFixed(2)}%)`, feeTotal ? "% sulle vendite lorde" : "nessun ledger gateway importato"],
           ["Costi logistici noti", fmtMoney(shipTotal, auth.currency), `${shippingCosts._count.cost} spedizioni con costo`],
         ].map(([l, v, d]) => (
-          <Card key={l}><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">{l}</p><p className="mt-1 text-xl font-medium tabular">{v}</p><p className="mt-1 text-xs text-graphite">{d}</p></div></Card>
+          <Card key={l}><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">{l}</p><p className="mt-1 text-base font-medium tabular [overflow-wrap:anywhere] md:text-xl">{v}</p><p className="mt-1 text-xs text-graphite">{d}</p></div></Card>
         ))}
       </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card>
           <CardHeader><CardTitle>Andamento giornaliero</CardTitle></CardHeader>
           <CardContent>

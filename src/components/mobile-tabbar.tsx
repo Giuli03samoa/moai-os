@@ -20,7 +20,7 @@ export function MobileTabBar({ badges, onMore }: { badges?: Partial<Record<strin
   const item = "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 pt-2 pb-1.5 text-[10.5px] transition-colors";
   return (
     <nav aria-label="Navigazione principale" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[var(--sidebar)] text-[#9da2b3] print:hidden md:hidden">
-      <div className="mx-auto flex max-w-lg">
+      <div className="mx-auto flex h-[60px] max-w-lg">
         {TABS.map((t) => {
           const active = isActive(pathname, t.href);
           const badge = badges?.[t.href] ?? 0;

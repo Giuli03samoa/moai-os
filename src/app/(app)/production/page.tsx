@@ -42,8 +42,8 @@ export default async function ProductionPage({ searchParams }: { searchParams: P
         <Card><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">Spese nel periodo</p><p className="mt-1 text-lg font-medium tabular">{fmtMoney(expTotal, auth.currency)}</p><p className="text-xs text-graphite">{byCat.map((c) => `${EXPENSE_CATEGORY_LABEL[c.category]} ${fmtMoney(Number(c._sum.amount ?? 0), auth.currency)}`).join(" · ") || "nessuna"}</p></div></Card>
         <Card><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">Fornitori</p><p className="mt-1 text-lg font-medium tabular">{suppliers.length}</p><p className="text-xs text-graphite">lead time medio {suppliers.length ? Math.round(suppliers.reduce((a, s) => a + (s.leadTimeDays ?? 0), 0) / suppliers.length) : 0} giorni</p></div></Card>
       </div>
-      <div className="mb-4 flex gap-1">
-        {TABS.map(([t, l]) => <Link key={t} href={`/production?tab=${t}`} className={`rounded-full px-3 py-1 text-xs ${tab === t ? "bg-blackout text-crocus" : "bg-cloud text-graphite hover:text-blackout"}`}>{l}</Link>)}
+      <div className="mb-4 flex max-w-full gap-1 overflow-x-auto [scrollbar-width:none] md:flex-wrap [&::-webkit-scrollbar]:hidden">
+        {TABS.map(([t, l]) => <Link key={t} href={`/production?tab=${t}`} className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-xs md:py-1 ${tab === t ? "bg-blackout text-crocus" : "bg-cloud text-graphite hover:text-blackout"}`}>{l}</Link>)}
       </div>
 
       {tab === "garments" ? <GarmentsTab orgId={orgId} currency={auth.currency} canEdit={canEdit} /> : null}

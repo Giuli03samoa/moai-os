@@ -12,22 +12,33 @@ export function PeriodFilter({ basePath, current, from, to, tz, extra }: { baseP
     return `${basePath}?${sp.toString()}`;
   };
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap gap-1 rounded-full bg-cloud p-1">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      <div className="flex w-full max-w-full gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:w-auto md:flex-wrap md:rounded-full md:bg-cloud md:p-1">
         {PERIODS.map((p) => (
-          <Link key={p.key} href={qs(p.key)} className={cn("rounded-full px-3 py-1 text-xs transition-colors", current === p.key ? "bg-white text-blackout shadow-sm" : "text-graphite hover:text-blackout")}>
+          <Link key={p.key} href={qs(p.key)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-xs transition-colors md:py-1", current === p.key ? "bg-blackout text-crocus md:bg-white md:text-blackout md:shadow-sm" : "bg-cloud text-graphite hover:text-blackout md:bg-transparent")}>
             {p.label}
           </Link>
         ))}
       </div>
-      <form action={basePath} className="flex flex-wrap items-center gap-1">
+<details className="group w-full md:hidden">
+        <summary className="cursor-pointer list-none text-xs text-graphite underline-offset-4 hover:underline">Scegli le date…</summary>
+        <div className="mt-2">      <form action={basePath} className="flex flex-wrap items-center gap-1.5">
         {Object.entries(extra ?? {}).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
         <input type="hidden" name="period" value="custom" />
         <Input type="date" name="from" defaultValue={toInputDate(from, tz)} className="h-8 w-[140px] rounded-full text-xs" />
         <span className="text-xs text-graphite">→</span>
         <Input type="date" name="to" defaultValue={toInputDate(to, tz)} className="h-8 w-[140px] rounded-full text-xs" />
         <Button type="submit" variant="outline" size="sm">Applica</Button>
-      </form>
+      </form></div>
+      </details>
+      <div className="hidden md:block">      <form action={basePath} className="flex flex-wrap items-center gap-1">
+        {Object.entries(extra ?? {}).map(([k, v]) => (v ? <input key={k} type="hidden" name={k} value={v} /> : null))}
+        <input type="hidden" name="period" value="custom" />
+        <Input type="date" name="from" defaultValue={toInputDate(from, tz)} className="h-8 w-[140px] rounded-full text-xs" />
+        <span className="text-xs text-graphite">→</span>
+        <Input type="date" name="to" defaultValue={toInputDate(to, tz)} className="h-8 w-[140px] rounded-full text-xs" />
+        <Button type="submit" variant="outline" size="sm">Applica</Button>
+      </form></div>
     </div>
   );
 }

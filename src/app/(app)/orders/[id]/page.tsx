@@ -37,13 +37,13 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
       />
       {sp.notice ? <div className="mb-4"><Notice tone="ok">{sp.notice}</Notice></div> : null}
       {sp.error ? <div className="mb-4"><Notice tone="bad">{sp.error}</Notice></div> : null}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           ["Totale", money(order.totalPrice)], ["Subtotale", money(order.subtotalPrice)], ["Spedizione", money(order.totalShipping)], ["IVA", money(order.totalTax)],
           ["Sconti", money(order.totalDiscounts)], ["Rimborsato", money(order.totalRefunded)],
           ["Pagamento", FINANCIAL_STATUS_LABEL[order.financialStatus] ?? order.financialStatus], ["Evasione", FULFILLMENT_STATUS_LABEL[order.fulfillmentStatus] ?? order.fulfillmentStatus],
         ].map(([l, v]) => (
-          <Card key={l}><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">{l}</p><p className="mt-1 text-lg font-medium tabular">{v}</p></div></Card>
+          <Card key={l}><div className="p-4"><p className="text-[11px] uppercase tracking-wide text-graphite">{l}</p><p className="mt-1 truncate text-base font-medium tabular md:text-lg" title={String(v)}>{v}</p></div></Card>
         ))}
       </div>
 

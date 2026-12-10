@@ -4,12 +4,13 @@ import { db } from "@/server/db";
 import { agentModel, agentMonthlyBudgetUsd, isAgentConfigured } from "@/server/agent/config";
 import { monthSpendUsd } from "@/server/agent/engine";
 import { archiveConversationAction, decideApprovalAction, newConversationAction } from "@/server/actions/agent";
-import { ChevronLeft, Plus, ShieldAlert, Sparkles } from "lucide-react";
+import { ChevronRight, Plus, ShieldAlert, Sparkles } from "lucide-react";
 import { fmtRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Badge, Card, CardContent, CardHeader, CardTitle, Notice, PageHeader } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { Chat, type ChatMessage } from "./chat";
+import { ChatFrame, StartComposer } from "./chat-frame";
 import { SUGGESTIONS } from "./suggestions";
 
 type Block = { type: string; text?: string; name?: string; id?: string; tool_use_id?: string; is_error?: boolean; content?: unknown };
@@ -63,9 +64,10 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const auth = await requireAuth();
   const sp = await searchParams;
   const configured = isAgentConfigured();
-  const [conversations, spent] = await Promise.all([
+  const [conversations, spent, pendingApprovals] = await Promise.all([
     db.agentConversation.findMany({ where: { organizationId: auth.organizationId, userId: auth.userId, archivedAt: null }, orderBy: { lastMessageAt: "desc" }, take: 30 }),
     monthSpendUsd(auth.organizationId),
+    db.agentApproval.count({ where: { organizationId: auth.organizationId, status: "PENDING" } }),
   ]);
   const current = sp.c ? conversations.find((c) => c.id === sp.c) ?? (await db.agentConversation.findFirst({ where: { id: sp.c, organizationId: auth.organizationId, userId: auth.userId } })) : null;
   const [rows, approvals] = current
@@ -76,22 +78,59 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     : [[], []];
   const canApprove = hasRole(auth.role, "OPERATIONS");
   const budget = agentMonthlyBudgetUsd();
+  const links = [
+    ...(current ? [{ href: "/assistant", label: "Nuova conversazione" }] : []),
+    { href: "/assistant/approvals", label: "Approvazioni", badge: pendingApprovals },
+    { href: "/assistant/memory", label: "Memoria" },
+  ];
   return (
     <div>
-      {current ? (
-        <div className="mb-3 flex h-9 items-center gap-2 md:hidden">
-          <Link href="/assistant" className="-ml-1.5 flex h-9 shrink-0 items-center gap-0.5 rounded-full pr-2 text-sm text-graphite active:bg-cloud"><ChevronLeft className="h-5 w-5" /> Chat</Link>
-          <span className="min-w-0 flex-1 truncate text-center text-sm font-medium">{current.title}</span>
-          <form action={newConversationAction}><button className="flex h-9 w-9 items-center justify-center rounded-full bg-blackout text-crocus" aria-label="Nuova conversazione"><Plus className="h-4 w-4" /></button></form>
-        </div>
-      ) : null}
-      <div className={current ? "hidden md:block" : ""}>
+      <div className="hidden md:block">
       <PageHeader title="Assistente" subtitle={`Il tuo assistente operativo su MOAI OS. Modello ${agentModel()} · speso questo mese ${spent.toFixed(2)} / ${budget} USD.`} actions={<><Button asChild variant="ghost" size="sm"><Link href="/assistant/approvals">Approvazioni</Link></Button><Button asChild variant="ghost" size="sm"><Link href="/assistant/memory">Memoria</Link></Button><form action={newConversationAction}><Button type="submit" size="sm">Nuova conversazione</Button></form></>} />
       </div>
       {sp.notice ? <div className="mb-4"><Notice tone="ok">{sp.notice}</Notice></div> : null}
       {!configured ? <div className="mb-4"><Notice tone="warn">L&apos;assistente non è configurato: aggiungi <code>ANTHROPIC_API_KEY</code> al file <code>.env</code> del server (chiave da console.anthropic.com) e riavvia. Il resto di MOAI OS funziona comunque.</Notice></div> : null}
-      <div className="grid gap-5 lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_290px]">
-        <aside className={cn("surface max-h-[calc(100vh-13rem)] flex-col rounded-[18px] border border-[var(--hairline)] p-2 lg:sticky lg:top-24 lg:order-none lg:flex", current ? "hidden" : "order-last flex")}>
+      {!current ? (
+        <div className="md:hidden">
+          <ChatFrame title="Assistente" links={links}>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-5">
+              {sp.notice ? <div className="mb-4"><Notice tone="ok">{sp.notice}</Notice></div> : null}
+              <h1 className="text-[26px] font-medium leading-tight tracking-[-0.035em]">Cosa vuoi sapere o fare oggi?</h1>
+              {configured ? (
+                <div className="-mx-4 mt-4 flex snap-x gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {SUGGESTIONS.map((q) => (
+                    <form key={q} action={newConversationAction} className="flex w-[62%] shrink-0 snap-start scroll-ml-4">
+                      <input type="hidden" name="prompt" value={q} />
+                      <button className="w-full rounded-2xl border border-smoke bg-white/60 px-4 py-3 text-left text-[13px] leading-snug text-graphite active:bg-cloud">{q}</button>
+                    </form>
+                  ))}
+                </div>
+              ) : null}
+              {pendingApprovals ? (
+                <Link href="/assistant/approvals" className="mt-4 flex min-h-12 items-center gap-2.5 rounded-2xl bg-warn-bg px-4 text-sm font-medium text-warn">
+                  <ShieldAlert className="h-4 w-4 shrink-0" /><span className="flex-1">{pendingApprovals === 1 ? "1 azione aspetta il tuo sì" : `${pendingApprovals} azioni aspettano il tuo sì`}</span><ChevronRight className="h-4 w-4" />
+                </Link>
+              ) : null}
+              {conversations.length ? (
+                <>
+                  <h2 className="mb-2 mt-6 text-[13px] font-medium text-graphite">Conversazioni recenti</h2>
+                  <div className="surface divide-y divide-smoke/70 overflow-hidden rounded-[18px] border border-[var(--hairline)]">
+                    {conversations.map((c) => (
+                      <Link key={c.id} href={`/assistant?c=${c.id}`} className="flex min-h-14 items-center gap-3 px-4 py-2.5 active:bg-cloud">
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[15px]">{c.title}</span><span className="block text-xs text-space">{fmtRelative(c.lastMessageAt)}</span></span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-steel" />
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+            </div>
+            <StartComposer action={newConversationAction} disabled={!configured} />
+          </ChatFrame>
+        </div>
+      ) : null}
+      <div className={cn("gap-5 lg:grid-cols-[240px_1fr] xl:grid-cols-[240px_1fr_290px]", current ? "grid" : "hidden md:grid")}>
+        <aside className={cn("surface max-md:hidden max-h-[calc(100vh-13rem)] flex-col rounded-[18px] border border-[var(--hairline)] p-2 lg:sticky lg:top-24 lg:order-none lg:flex", current ? "hidden" : "order-last flex")}>
           <form action={newConversationAction} className="p-1"><Button type="submit" variant="secondary" size="sm" className="w-full justify-start"><Plus /> Nuova conversazione</Button></form>
           <p className="px-3 pb-1 pt-3 text-[11px] font-medium text-space">Conversazioni</p>
           <div className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto">
@@ -113,7 +152,10 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
               initialMessages={toChatMessages(rows)}
               initialPrompt={sp.q}
               configured={configured}
-              banner={approvals.length ? (
+              title={current.title}
+              links={links}
+              menuAction={<form action={archiveConversationAction} className="border-t border-smoke"><input type="hidden" name="id" value={current.id} /><button className="flex min-h-11 w-full items-center px-4 text-left text-[15px] text-bad active:bg-cloud">Archivia</button></form>}
+              banner={<>{sp.notice ? <div className="mb-3 md:hidden"><Notice tone="ok">{sp.notice}</Notice></div> : null}{approvals.length ? (
             <div className="mx-auto mb-4 flex max-w-3xl flex-col gap-2 xl:hidden">
               {approvals.map((a) => (
                 <div key={a.id} className="rounded-2xl border border-warn/25 bg-warn-bg p-3">
@@ -128,7 +170,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
                 </div>
               ))}
             </div>
-              ) : null}
+              ) : null}</>}
             />
           ) : (
             <div className="surface flex flex-col items-center justify-center rounded-[22px] border border-[var(--hairline)] px-5 py-10 text-center md:min-h-[520px] md:px-6 md:py-14">

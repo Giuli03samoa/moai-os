@@ -101,7 +101,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
       <DataTable rows={rows} total={total} query={q} basePath="/invoices" params={extra} rowKey={(r) => r.id} emptyTitle="Nessuna fattura nel periodo" searchPlaceholder="Numero, cedente, P.IVA, descrizione riga…"
         columns={[
           { key: "direction", label: "", render: (r) => <Badge tone={r.direction === "ACTIVE" ? "dark" : "outline"}>{r.direction === "ACTIVE" ? "emessa" : "ricevuta"}</Badge> },
-          { key: "number", label: "Numero", sortable: true, render: (r) => <Link href={`/invoices/${r.id}`} className="font-medium hover:underline">{r.number}</Link> },
+          { key: "number", label: "Numero", sortable: true, mobile: "title", render: (r) => <Link href={`/invoices/${r.id}`} className="font-medium hover:underline">{r.number}</Link> },
           { key: "documentType", label: "Tipo", render: (r) => <span className="text-xs">{DOC_TYPE_LABEL[r.documentType] ?? r.documentType}</span> },
           { key: "issueDate", label: "Data", sortable: true, render: (r) => fmtDate(r.issueDate, auth.timezone) },
           { key: "senderName", label: "Cedente", sortable: true, render: (r) => <span className="text-xs">{r.senderName}</span> },

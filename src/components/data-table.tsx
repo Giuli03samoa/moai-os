@@ -13,6 +13,13 @@ export type Column<T> = {
   sortable?: boolean;
   align?: "left" | "right";
   render: (row: T) => React.ReactNode;
+  /**
+   * Phone layout (rows become cards): "title" is the card heading (default: the first column),
+   * "aside" sits on the right of the heading (default: the first right-aligned money column),
+   * "hidden" is left out (default for the data-source column), anything else becomes a small
+   * "label: value" line.
+   */
+  mobile?: "title" | "aside" | "hidden";
 };
 
 export type TableQuery = { q?: string; sort?: string; dir?: "asc" | "desc"; page?: string };
@@ -64,7 +71,9 @@ export function DataTable<T>({ rows, columns, total, query, basePath, params, em
       {rows.length === 0 ? (
         <Empty title={emptyTitle} />
       ) : (
-        <div className="surface overflow-hidden rounded-[18px] border border-[var(--hairline)]">
+        <>
+        <MobileCards rows={rows} columns={columns} rowKey={rowKey} />
+        <div className="surface hidden overflow-hidden rounded-[18px] border border-[var(--hairline)] md:block">
           <Table>
             <THead>
               <TR className="hover:bg-transparent">
@@ -95,14 +104,47 @@ export function DataTable<T>({ rows, columns, total, query, basePath, params, em
             </TBody>
           </Table>
         </div>
+        </>
       )}
       {pages > 1 ? (
-        <div className="flex items-center justify-end gap-2 text-sm text-graphite">
+        <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-graphite">
           <span>Pagina {query.page} di {pages}</span>
           {query.page > 1 ? <Button asChild variant="outline" size="sm"><Link href={href({ page: String(query.page - 1) })}>Precedente</Link></Button> : null}
           {query.page < pages ? <Button asChild variant="outline" size="sm"><Link href={href({ page: String(query.page + 1) })}>Successiva</Link></Button> : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Phones: one card per row instead of a table that has to be scrolled sideways. */
+function MobileCards<T>({ rows, columns, rowKey }: { rows: T[]; columns: Column<T>[]; rowKey: (row: T) => string }) {
+  const hidden = (c: Column<T>) => c.mobile === "hidden" || (c.key === "source" && !c.mobile);
+  const title = columns.find((c) => c.mobile === "title") ?? columns[0]!;
+  const aside =
+    columns.find((c) => c.mobile === "aside") ??
+    columns.find((c) => c !== title && c.align === "right" && !hidden(c) && /total|amount|price|net|importo|cost/i.test(c.key));
+  const rest = columns.filter((c) => c !== title && c !== aside && !hidden(c));
+  return (
+    <div className="surface divide-y divide-smoke/70 overflow-hidden rounded-[18px] border border-[var(--hairline)] md:hidden">
+      {rows.map((r) => (
+        <div key={rowKey(r)} className="flex flex-col gap-1.5 px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 text-sm font-medium [overflow-wrap:anywhere]">{title.render(r)}</div>
+            {aside ? <div className="shrink-0 text-sm font-medium tabular">{aside.render(r)}</div> : null}
+          </div>
+          {rest.length ? (
+            <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-graphite">
+              {rest.map((c) => (
+                <div key={c.key} className="flex min-w-0 max-w-full items-center gap-1">
+                  <dt className="shrink-0 text-space">{c.label}</dt>
+                  <dd className="min-w-0 text-blackout [overflow-wrap:anywhere]">{c.render(r)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+      ))}
     </div>
   );
 }

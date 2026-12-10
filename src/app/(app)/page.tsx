@@ -113,7 +113,7 @@ export default async function CockpitPage({ searchParams }: { searchParams: Prom
       ) : null}
 
       {/* Briefing + work */}
-      <section className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
+      <section className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="theme-ink chevron-pattern relative overflow-hidden rounded-[22px] bg-ink p-6 text-paper md:p-7">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

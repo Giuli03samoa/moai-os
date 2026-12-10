@@ -45,6 +45,22 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
         <CardHeader><CardTitle>Ordini da spedire ({toShip.length})</CardTitle></CardHeader>
         <CardContent>
           {toShip.length === 0 ? <p className="text-sm text-graphite">Nessun ordine pagato in attesa di evasione.</p> : (
+            <>
+            <div className="flex flex-col divide-y divide-smoke/70 md:hidden">
+              {toShip.slice(0, 50).map((o) => {
+                const days = Math.floor((Date.now() - o.processedAt.getTime()) / 86_400_000);
+                return (
+                  <Link key={o.id} href={`/orders/${o.id}`} className="flex items-center justify-between gap-3 py-2.5">
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium">{o.name}</span>
+                      <span className="block text-xs text-graphite">{fmtDate(o.processedAt, auth.timezone, true)} · {o.items.reduce((a, i) => a + i.quantity, 0)} articoli</span>
+                    </span>
+                    <Badge tone={days >= 3 ? "bad" : days >= 1 ? "warn" : "ok"}>{days === 0 ? "oggi" : `da ${days} g`}</Badge>
+                  </Link>
+                );
+              })}
+            </div>
+            <div className="hidden md:block">
             <Table>
               <THead><TR><TH>Ordine</TH><TH>Data</TH><TH>Attesa</TH><TH className="text-right">Articoli</TH><TH>Pagamento</TH><TH>Evasione</TH><TH>Spedizioni</TH></TR></THead>
               <TBody>
@@ -60,6 +76,8 @@ export default async function ShippingPage({ searchParams }: { searchParams: Pro
                 })}
               </TBody>
             </Table>
+            </div>
+            </>
           )}
         </CardContent>
       </Card>
